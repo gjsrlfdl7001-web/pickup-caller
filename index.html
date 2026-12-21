@@ -1628,11 +1628,12 @@
         aiPreloadStarted[cfg.dir] = true;
         var keys = aiAllClipKeys();
         var i = 0;
-        (function next() {
+        function worker() {
           if (i >= keys.length) { refreshAiStatus(); return; }
           var k = keys[i++];
-          loadAiClip(cfg.dir, k).then(function () { setTimeout(next, 16); });
-        })();
+          loadAiClip(cfg.dir, k).then(function () { setTimeout(worker, 8); });
+        }
+        for (var w = 0; w < 4; w++) worker();
       }
       function aiClipStats(dir) {
         var keys = aiAllClipKeys();
