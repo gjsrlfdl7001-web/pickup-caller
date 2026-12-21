@@ -9,6 +9,7 @@ https://gjsrlfdl7001-web.github.io/pickup-caller/
 - **AI 성우 음성팩 재생(기본)**: `띵동~` 차임벨 직후 자연스러운 한국어 AI 성우 목소리로 `"OOO번 고객님, 메뉴 나왔습니다."`를 재생합니다. 설정 → **음성**에서 고를 수 있어요.
   - `AI 성우 · 밝은 여성`(기본, `audio/female/`) · `AI 성우 · 친근한 남성`(`audio/male/`) · `기기 기본 음성`(브라우저 TTS)
   - 음성팩은 자릿수 조각(`일~구`, `십~구십`, `백~구백`, `천~구천`), 번호 붙임 조각(`일번~구천번`), 마무리 멘트(`고객님, 메뉴 나왔습니다.` / `고객님, 픽업대로 와 주세요.`)로 나뉘어 있어 1~9999번을 모두 조합해 읽습니다.
+  - **1~300번 통문장 스프라이트(원테이크)**: `1번 고객님, 메뉴 나왔습니다.` ~ `300번 고객님, 메뉴 나왔습니다.` 300문장을 문장 단위로 통째로 만든 클립을 `audio/sprite_full_female.mp3`(여성 300개) · `audio/sprite_full_male.mp3`(남성 275개)로 묶었습니다. 기본 멘트(`메뉴 나왔습니다`)로 1~300번을 호출하면 조각을 이어 붙이지 않고 이 통문장 스프라이트에서 해당 번호 1문장만 그대로 재생합니다. 301번 이상 · `픽업대로 와 주세요` · 직접 입력 멘트 · 남성 276~300번(통문장 클립 없음)은 기존 조합 스프라이트로 자동 대체됩니다. 오프셋 표는 `audio/full_manifest.json`과 페이지 내장 `AI_FULL_SPRITE`에 있습니다.
   - Web Audio API(`fetch` → `decodeAudioData` → 메모리 캐시 → `AudioBufferSourceNode` 순차 스케줄링 + `masterGain`)로 이어 붙여 끊김 없이 재생합니다.
   - 음성 파일을 못 불러오거나(오프라인 등) `직접 입력` 멘트일 때는 기기 한국어 TTS(`speechSynthesis`)로 자동 대체됩니다.
 - **다음 번호 호출**: 지금까지 호출한 번호 중 가장 큰 번호 + 1을 안내합니다. (앞 번호를 다시 부르거나 번호를 건너뛰어도 '다음 번호'는 항상 최대 호출 번호 기준)
@@ -38,6 +39,7 @@ audio/
 - `d/t/h/k` = 일~구 / 십~구십 / 백~구백 / 천~구천, `b…` = `…번`, `g_menu`·`g_pickup` = `고객님, …`, `tail_menu`·`tail_pickup` = `번 고객님, …`(백업용)
 - 여성 보이스 `ko-kr-assistant-3`, 남성 보이스 `ko-kr-podcaster-9` 로 만든 24kHz 모노 MP3(48kbps)입니다.
 - 위 클립들을 한 파일로 묶은 스프라이트(`audio/sprite_female.mp3`, `audio/sprite_male.mp3`)도 함께 두었습니다. 페이지는 스프라이트를 먼저 쓰고(파일 2개만 받으면 됨, Pickle 미니앱 80파일 제한 대응), 없으면 개별 클립으로 자동 대체합니다. `audio/tail_menu.mp3`·`audio/tail_pickup.mp3`는 여성 보이스 클립의 복사본입니다.
+- 통문장 스프라이트(`audio/sprite_full_female.mp3` 약 2.7MB / `audio/sprite_full_male.mp3` 약 2.25MB, 24kHz 모노 32kbps)와 오프셋 표(`audio/full_manifest.json`)가 함께 있습니다. `full_manifest.json`의 `female`·`male` → `clips["N"] = [시작 샘플, 길이 샘플]`(24kHz 기준)이며, 남성은 275번까지 들어 있습니다.
 
 ## 참고
 
