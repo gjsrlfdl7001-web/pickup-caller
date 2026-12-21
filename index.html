@@ -1593,7 +1593,7 @@
         var cfg = AI_SPRITE[dir];
         var urls = [];
         if (!cfg) return urls;
-        try { urls.push(new URL(cfg.url, location.href).href); } catch (err) {}
+        urls.push(cfg.url);
         var alt = AI_GITHUB_BASE + cfg.url.replace(/^audio\//, '');
         if (urls.indexOf(alt) === -1) urls.push(alt);
         return urls;
@@ -1629,9 +1629,7 @@
         return { buf: buf, offset: span[0] / cfg.sr, dur: span[1] / cfg.sr };
       }
       function aiAudioUrls(dir, key) {
-        var file = 'audio/' + dir + '/' + key + '.mp3';
-        var urls = [];
-        try { urls.push(new URL(file, location.href).href); } catch (err) {}
+        var urls = ['audio/' + dir + '/' + key + '.mp3'];
         var alt = AI_GITHUB_BASE + dir + '/' + key + '.mp3';
         if (urls.indexOf(alt) === -1) urls.push(alt);
         return urls;
