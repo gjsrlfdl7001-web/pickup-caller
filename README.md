@@ -31,6 +31,7 @@ audio/
 
 - `d/t/h/k` = 일~구 / 십~구십 / 백~구백 / 천~구천, `b…` = `…번`, `g_menu`·`g_pickup` = `고객님, …`, `tail_menu`·`tail_pickup` = `번 고객님, …`(백업용)
 - 여성 보이스 `ko-kr-assistant-3`, 남성 보이스 `ko-kr-podcaster-9` 로 만든 24kHz 모노 MP3(48kbps)입니다.
+- 위 클립들을 한 파일로 묶은 스프라이트(`audio/sprite_female.mp3`, `audio/sprite_male.mp3`)도 함께 두었습니다. 페이지는 스프라이트를 먼저 쓰고(파일 2개만 받으면 됨, Pickle 미니앱 80파일 제한 대응), 없으면 개별 클립으로 자동 대체합니다. `audio/tail_menu.mp3`·`audio/tail_pickup.mp3`는 여성 보이스 클립의 복사본입니다.
 
 ## 참고
 
