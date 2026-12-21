@@ -1,0 +1,1726 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide>
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#F6F7F9" media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content="#101114" media="(prefers-color-scheme: dark)" />
+  <title>픽업 호출기</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='24' fill='%23111214'/%3E%3Cpath d='M50 22a6 6 0 0 1 6 6v3.2c11.5 2.6 19 12.6 19 25.8v9l6 7.5a2.5 2.5 0 0 1-1.9 4.1H20.9a2.5 2.5 0 0 1-1.9-4.1l6-7.5v-9c0-13.2 7.5-23.2 19-25.8V28a6 6 0 0 1 6-6z' fill='%23fff'/%3E%3Ccircle cx='50' cy='81' r='5.5' fill='%23fff'/%3E%3C/svg%3E" />
+  <style>
+    :root {
+      --ground: #F6F7F9;
+      --card: #FFFFFF;
+      --fill: #F1F3F5;
+      --fill-2: #E3E7EA;
+      --text: #111214;
+      --quiet: #5F656D;
+      --faint: #8B9199;
+      --key: #111214;
+      --on-key: #FFFFFF;
+      --on-key-quiet: rgba(255, 255, 255, .74);
+      --danger: #C81E1E;
+      --danger-fill: #FDECEC;
+      --focus: #2563EB;
+      --toast-bg: #1F2328;
+      --toast-text: #FFFFFF;
+      --sheet-shadow: 0 8px 28px rgb(0 0 0 / .18);
+      --radius-card: 20px;
+      --radius-part: 12px;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --ground: #101114;
+        --card: #1B1D22;
+        --fill: #26292F;
+        --fill-2: #33373F;
+        --text: #F4F5F7;
+        --quiet: #B6BAC4;
+        --faint: #808692;
+        --key: #F4F5F7;
+        --on-key: #111214;
+        --on-key-quiet: rgba(17, 18, 20, .74);
+        --danger: #FF9C9C;
+        --danger-fill: #2B1B1D;
+        --focus: #7AB2FF;
+        --toast-bg: #F4F5F7;
+        --toast-text: #111214;
+        --sheet-shadow: 0 8px 28px rgb(0 0 0 / .5);
+      }
+    }
+    * { box-sizing: border-box; }
+    html { -webkit-text-size-adjust: 100%; }
+    body {
+      margin: 0;
+      background: var(--ground);
+      color: var(--text);
+      font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif;
+      font-variant-numeric: tabular-nums;
+      -webkit-tap-highlight-color: transparent;
+      -webkit-user-select: none;
+      user-select: none;
+      overflow-x: hidden;
+    }
+    button {
+      font: inherit;
+      color: inherit;
+      border: 0;
+      background: none;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+    button:focus-visible, input:focus-visible {
+      outline: 3px solid var(--focus);
+      outline-offset: 2px;
+    }
+    input { -webkit-user-select: text; user-select: text; }
+    [hidden] { display: none !important; }
+
+    /* ---------- App shell ---------- */
+    .app {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 12px 12px calc(24px + env(safe-area-inset-bottom));
+    }
+    .top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 2px 4px 10px;
+    }
+    .brand h1 {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      line-height: 1.2;
+    }
+    .brand p {
+      margin: 1px 0 0;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--quiet);
+    }
+    .top-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      min-height: 44px;
+      padding: 0 14px;
+      border-radius: var(--radius-part);
+      background: var(--fill);
+      font-size: 14px;
+      font-weight: 700;
+      transition: transform .12s ease-out, background .15s ease-out;
+    }
+    .top-btn svg { width: 18px; height: 18px; }
+    .top-btn:active { transform: scale(.95); background: var(--fill-2); }
+
+    /* ---------- Volume bar (always on main) ---------- */
+    .soundbar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--card);
+      border-radius: 16px;
+      padding: 6px 10px 6px 14px;
+      margin-bottom: 12px;
+    }
+    .soundbar .spk { width: 22px; height: 22px; flex: none; color: var(--text); }
+    .sb-label {
+      flex: none;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--quiet);
+      white-space: nowrap;
+    }
+    .sb-range { flex: 1; min-width: 0; }
+    .sb-val {
+      flex: none;
+      min-width: 44px;
+      text-align: right;
+      font-size: 16px;
+      font-weight: 800;
+      letter-spacing: -0.01em;
+      white-space: nowrap;
+    }
+    .sb-test {
+      flex: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      min-height: 44px;
+      padding: 0 12px;
+      border-radius: var(--radius-part);
+      background: var(--fill);
+      font-size: 14px;
+      font-weight: 800;
+      transition: transform .12s ease-out, background .15s ease-out;
+    }
+    .sb-test svg { width: 16px; height: 16px; }
+    .sb-test:active { transform: scale(.95); background: var(--fill-2); }
+    @media (max-width: 370px) {
+      .sb-label { display: none; }
+      .top-btn span { display: none; }
+      .top-btn { padding: 0; width: 44px; justify-content: center; }
+    }
+
+    /* ---------- Range inputs ---------- */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 44px;
+      margin: 0;
+      background: transparent;
+      cursor: pointer;
+      --p: 50%;
+    }
+    input[type="range"]::-webkit-slider-runnable-track {
+      height: 8px;
+      border-radius: 999px;
+      background: linear-gradient(to right, var(--key) var(--p), var(--fill-2) var(--p));
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 28px;
+      height: 28px;
+      margin-top: -10px;
+      border-radius: 50%;
+      background: var(--key);
+      box-shadow: 0 0 0 4px var(--card);
+    }
+    input[type="range"]::-moz-range-track {
+      height: 8px;
+      border-radius: 999px;
+      background: var(--fill-2);
+    }
+    input[type="range"]::-moz-range-progress {
+      height: 8px;
+      border-radius: 999px;
+      background: var(--key);
+    }
+    input[type="range"]::-moz-range-thumb {
+      width: 28px;
+      height: 28px;
+      border: 0;
+      border-radius: 50%;
+      background: var(--key);
+    }
+
+    /* ---------- Layout ---------- */
+    .layout { display: grid; gap: 12px; }
+    .card {
+      background: var(--card);
+      border-radius: var(--radius-card);
+      padding: 16px;
+      min-width: 0;
+    }
+    @media (min-width: 860px) {
+      .app { padding: 12px 24px calc(20px + env(safe-area-inset-bottom)); }
+      .top { padding: 0 4px 8px; }
+      .soundbar { margin-bottom: 10px; padding: 4px 10px 4px 14px; }
+      .layout {
+        grid-template-columns: minmax(0, 1.28fr) minmax(0, 1fr);
+        grid-template-areas: "hero keypad" "quick keypad";
+        gap: 14px;
+      }
+      .hero { grid-area: hero; gap: 10px; }
+      .quick { grid-area: quick; }
+      .keypad { grid-area: keypad; align-self: stretch; }
+      .card { padding: 16px 20px; }
+      .current { font-size: clamp(64px, 8.6vw, 88px); }
+      .btn-big { min-height: 84px; }
+    }
+
+    /* ---------- Hero ---------- */
+    .hero { display: flex; flex-direction: column; gap: 12px; }
+    .hero-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .hero-main { min-width: 0; }
+    .hero-label {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--quiet);
+      letter-spacing: -0.01em;
+    }
+    .current {
+      display: flex;
+      align-items: baseline;
+      gap: 2px;
+      margin-top: 2px;
+      font-size: clamp(60px, 18vw, 100px);
+      font-weight: 800;
+      line-height: 1;
+      letter-spacing: -0.045em;
+      transform-origin: left center;
+    }
+    .current .unit {
+      font-size: 0.36em;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--quiet);
+      margin-left: 2px;
+    }
+    .current.idle, .current.idle .unit { color: var(--faint); }
+    .current.pulse { animation: pop .24s ease-out; }
+    @keyframes pop {
+      0% { transform: scale(.93); opacity: .55; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .next-badge {
+      flex: none;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 2px;
+      background: var(--fill);
+      border-radius: 16px;
+      padding: 10px 14px;
+      min-width: 104px;
+    }
+    .nb-label { font-size: 12px; font-weight: 700; color: var(--quiet); white-space: nowrap; }
+    .nb-value {
+      font-size: clamp(26px, 7.5vw, 36px);
+      font-weight: 800;
+      line-height: 1.1;
+      letter-spacing: -0.03em;
+      white-space: nowrap;
+    }
+    .nb-value small {
+      font-size: 0.5em;
+      font-weight: 700;
+      color: var(--quiet);
+      margin-left: 1px;
+    }
+    .hero-caption {
+      margin: -2px 0 0;
+      min-height: 21px;
+      font-size: 15px;
+      font-weight: 600;
+      line-height: 1.4;
+      color: var(--quiet);
+      word-break: keep-all;
+      overflow-wrap: anywhere;
+    }
+    .actions {
+      display: grid;
+      grid-template-columns: 1.55fr 1fr;
+      gap: 10px;
+    }
+    .btn-big {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: clamp(84px, 22vw, 100px);
+      padding: 8px 10px;
+      border-radius: 18px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      transition: transform .12s ease-out, background .15s ease-out, opacity .15s ease-out;
+    }
+    .btn-big:active { transform: scale(.97); }
+    .btn-line {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      font-size: clamp(18px, 5.2vw, 26px);
+      line-height: 1.15;
+      white-space: nowrap;
+    }
+    .btn-line svg { width: 1.05em; height: 1.05em; flex: none; }
+    .btn-next { background: var(--key); color: var(--on-key); }
+    .btn-recall { background: var(--fill); color: var(--text); }
+    .btn-recall:active { background: var(--fill-2); }
+    .btn-recall:disabled { opacity: .42; transform: none; }
+    .recent {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+    .recent-label {
+      flex: none;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--quiet);
+      white-space: nowrap;
+    }
+    .chips {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding: 2px;
+      min-width: 0;
+      scrollbar-width: none;
+      -webkit-overflow-scrolling: touch;
+    }
+    .chips::-webkit-scrollbar { display: none; }
+    .chip {
+      flex: none;
+      min-height: 44px;
+      padding: 0 16px;
+      border-radius: 999px;
+      background: var(--fill);
+      font-size: 17px;
+      font-weight: 800;
+      transition: transform .12s ease-out, background .15s ease-out;
+    }
+    .chip:active { transform: scale(.95); background: var(--fill-2); }
+    .chip.current { background: var(--key); color: var(--on-key); }
+    .chip-empty {
+      align-self: center;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--quiet);
+      white-space: nowrap;
+      padding: 10px 0;
+    }
+
+    /* ---------- Shared card head ---------- */
+    .card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .card-title-wrap {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+      min-width: 0;
+    }
+    .card-title {
+      margin: 0;
+      font-size: 17px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      white-space: nowrap;
+    }
+    .range-label {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--quiet);
+      white-space: nowrap;
+    }
+
+    /* ---------- Quick grid ---------- */
+    .quick-nav { display: flex; align-items: center; gap: 6px; flex: none; }
+    .icon-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 44px;
+      height: 44px;
+      flex: none;
+      border-radius: var(--radius-part);
+      background: var(--fill);
+      transition: transform .12s ease-out, background .15s ease-out;
+    }
+    .icon-btn svg { width: 20px; height: 20px; }
+    .icon-btn:active { transform: scale(.94); background: var(--fill-2); }
+    .icon-btn:disabled { opacity: .35; transform: none; }
+    .mini-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      height: 44px;
+      padding: 0 12px;
+      border-radius: var(--radius-part);
+      background: var(--fill);
+      font-size: 14px;
+      font-weight: 700;
+      transition: transform .12s ease-out, background .15s ease-out;
+    }
+    .mini-btn:active { transform: scale(.95); }
+    .mini-btn.on { background: var(--key); color: var(--on-key); }
+    .mini-btn:disabled { opacity: .4; transform: none; }
+    .quick-grid {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 8px;
+      margin-top: 12px;
+    }
+    .num-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      min-height: 72px;
+      padding: 6px 2px;
+      border-radius: 14px;
+      background: var(--fill);
+      color: var(--text);
+      transition: transform .12s ease-out, background .15s ease-out;
+    }
+    .num-btn .num {
+      font-size: clamp(21px, 6vw, 29px);
+      font-weight: 800;
+      line-height: 1.1;
+      letter-spacing: -0.03em;
+    }
+    .num-btn .tag {
+      font-size: 11px;
+      font-weight: 600;
+      line-height: 1.25;
+      color: var(--quiet);
+      white-space: nowrap;
+    }
+    .num-btn:active { transform: scale(.95); }
+    .num-btn.called { background: var(--key); color: var(--on-key); }
+    .num-btn.called .tag { color: var(--on-key-quiet); }
+    .num-btn.latest .tag {
+      background: var(--on-key);
+      color: var(--key);
+      padding: 1px 7px 2px;
+      border-radius: 999px;
+      font-weight: 800;
+    }
+    @media (min-width: 860px) {
+      .num-btn { min-height: 76px; }
+      .num-btn .tag { font-size: 12px; }
+    }
+
+    /* ---------- Keypad ---------- */
+    .keypad { display: flex; flex-direction: column; gap: 10px; }
+    .kp-display {
+      font-size: clamp(28px, 8vw, 36px);
+      font-weight: 800;
+      line-height: 1;
+      letter-spacing: -0.03em;
+      text-align: right;
+      white-space: nowrap;
+    }
+    .kp-display.empty { color: var(--faint); }
+    .kp-preview {
+      margin: -2px 0 0;
+      min-height: 19px;
+      font-size: 13px;
+      font-weight: 600;
+      line-height: 1.4;
+      color: var(--quiet);
+      word-break: keep-all;
+      overflow-wrap: anywhere;
+    }
+    .keys {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      grid-auto-rows: minmax(56px, 1fr);
+      gap: 8px;
+      flex: 1;
+      margin-top: 2px;
+    }
+    .key {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 56px;
+      border-radius: 14px;
+      background: var(--fill);
+      font-size: 26px;
+      font-weight: 800;
+      color: var(--text);
+      transition: transform .12s ease-out, background .15s ease-out;
+    }
+    .key svg { width: 24px; height: 24px; }
+    .key:active { transform: scale(.95); background: var(--fill-2); }
+    .key.alt { font-size: 20px; color: var(--quiet); }
+    .key.alt:active { color: var(--text); }
+    .call-btn {
+      width: 100%;
+      min-height: 60px;
+      margin-top: 2px;
+      border-radius: 16px;
+      background: var(--key);
+      color: var(--on-key);
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: -0.01em;
+      transition: transform .12s ease-out, background .15s ease-out, color .15s ease-out;
+    }
+    .call-btn:active:not(:disabled) { transform: scale(.98); }
+    .call-btn:disabled { background: var(--fill); color: var(--faint); cursor: default; }
+    @media (min-width: 860px) {
+      .key { min-height: 64px; font-size: 28px; }
+      .call-btn { min-height: 64px; font-size: 22px; }
+    }
+
+    /* ---------- Settings sheet ---------- */
+    .backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: rgb(0 0 0 / .45);
+      opacity: 0;
+      transition: opacity .18s ease-out;
+    }
+    .backdrop.show { opacity: 1; }
+    .sheet {
+      position: fixed;
+      z-index: 51;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      width: 100%;
+      max-width: 560px;
+      max-height: 90dvh;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      background: var(--card);
+      border-radius: 24px 24px 0 0;
+      box-shadow: var(--sheet-shadow);
+      transform: translateY(24px);
+      opacity: 0;
+      transition: transform .2s ease-out, opacity .18s ease-out;
+    }
+    .sheet.show { transform: translateY(0); opacity: 1; }
+    @media (min-width: 660px) {
+      .sheet {
+        top: 50%;
+        bottom: auto;
+        left: 50%;
+        right: auto;
+        width: 560px;
+        border-radius: 24px;
+        transform: translate(-50%, -48%) scale(.98);
+      }
+      .sheet.show { transform: translate(-50%, -50%) scale(1); }
+    }
+    .sheet-head {
+      flex: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 18px 16px 6px 20px;
+    }
+    .sheet-head h2 {
+      margin: 0;
+      font-size: 19px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+    .sheet-body {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      padding: 6px 20px calc(24px + env(safe-area-inset-bottom));
+    }
+    .field { display: flex; flex-direction: column; gap: 8px; }
+    .field-title {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 14px;
+      font-weight: 800;
+      letter-spacing: -0.01em;
+    }
+    .field-value { font-size: 14px; font-weight: 800; }
+    .field-help {
+      margin: 0;
+      font-size: 12px;
+      line-height: 1.5;
+      color: var(--quiet);
+      word-break: keep-all;
+      overflow-wrap: anywhere;
+    }
+    .opt-list { display: flex; flex-direction: column; gap: 8px; }
+    .opt {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      width: 100%;
+      min-height: 52px;
+      padding: 10px 14px;
+      border-radius: 14px;
+      background: var(--fill);
+      text-align: left;
+      font-size: 15px;
+      font-weight: 700;
+      line-height: 1.35;
+      transition: transform .12s ease-out, background .15s ease-out;
+    }
+    .opt:active { transform: scale(.985); }
+    .opt .dot {
+      position: relative;
+      flex: none;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      border: 2px solid var(--quiet);
+    }
+    .opt[aria-checked="true"] { background: var(--key); color: var(--on-key); }
+    .opt[aria-checked="true"] .dot { border-color: var(--on-key); }
+    .opt[aria-checked="true"] .dot::after {
+      content: "";
+      position: absolute;
+      inset: 3px;
+      border-radius: 50%;
+      background: var(--on-key);
+    }
+    .opt-note {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      opacity: .72;
+    }
+    .custom-box { display: flex; flex-direction: column; gap: 6px; }
+    .text-input {
+      width: 100%;
+      min-height: 50px;
+      padding: 0 14px;
+      border: 0;
+      border-radius: var(--radius-part);
+      background: var(--fill);
+      color: var(--text);
+      font: inherit;
+      font-size: 15px;
+      font-weight: 600;
+    }
+    .text-input::placeholder { color: var(--faint); }
+    .text-input:focus-visible { outline: 2px solid var(--focus); outline-offset: 0; }
+    .seg {
+      display: flex;
+      gap: 4px;
+      padding: 4px;
+      border-radius: 14px;
+      background: var(--fill);
+    }
+    .seg button {
+      flex: 1;
+      min-height: 46px;
+      border-radius: 11px;
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--quiet);
+      transition: transform .12s ease-out, background .15s ease-out, color .15s ease-out;
+    }
+    .seg button:active { transform: scale(.97); }
+    .seg button[aria-pressed="true"] { background: var(--key); color: var(--on-key); }
+    .rate-range { width: 100%; }
+    .rate-scale {
+      display: flex;
+      justify-content: space-between;
+      margin-top: -4px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--quiet);
+    }
+    .start-row { display: flex; align-items: center; gap: 8px; }
+    .preset-btn {
+      flex: none;
+      min-height: 46px;
+      padding: 0 14px;
+      border-radius: var(--radius-part);
+      background: var(--fill);
+      font-size: 14px;
+      font-weight: 700;
+      transition: transform .12s ease-out, background .15s ease-out;
+    }
+    .preset-btn:active { transform: scale(.96); }
+    .preset-btn[aria-pressed="true"] { background: var(--key); color: var(--on-key); }
+    .start-input { flex: 1; min-width: 0; text-align: center; font-size: 17px; font-weight: 800; -moz-appearance: textfield; appearance: textfield; }
+    .start-input::-webkit-outer-spin-button,
+    .start-input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+    .test-line {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .voice-status { margin: 0; flex: 1; font-size: 12px; line-height: 1.45; color: var(--quiet); word-break: keep-all; }
+    .test-btn {
+      flex: none;
+      min-height: 46px;
+      padding: 0 16px;
+      border-radius: var(--radius-part);
+      background: var(--fill);
+      font-size: 14px;
+      font-weight: 700;
+      transition: transform .12s ease-out, background .15s ease-out;
+    }
+    .test-btn:active { transform: scale(.96); background: var(--fill-2); }
+    .reset-btn {
+      width: 100%;
+      min-height: 52px;
+      border-radius: 14px;
+      background: var(--fill);
+      color: var(--danger);
+      font-size: 15px;
+      font-weight: 800;
+      transition: transform .12s ease-out, background .15s ease-out, color .15s ease-out;
+    }
+    .reset-btn:active { transform: scale(.98); }
+    .reset-btn.armed { background: #C81E1E; color: #FFFFFF; }
+
+    /* ---------- Toast ---------- */
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: calc(18px + env(safe-area-inset-bottom));
+      z-index: 70;
+      max-width: calc(100vw - 32px);
+      padding: 11px 18px;
+      border-radius: 999px;
+      background: var(--toast-bg);
+      color: var(--toast-text);
+      font-size: 14px;
+      font-weight: 700;
+      text-align: center;
+      box-shadow: 0 8px 24px rgb(0 0 0 / .18);
+      opacity: 0;
+      pointer-events: none;
+      transform: translate(-50%, 8px);
+      transition: opacity .18s ease-out, transform .18s ease-out;
+    }
+    .toast.show { opacity: 1; transform: translate(-50%, 0); }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="top">
+      <div class="brand">
+        <h1>픽업 호출기</h1>
+        <p>온클라우드나인</p>
+      </div>
+      <button id="btnSettings" class="top-btn" type="button" aria-label="설정 열기">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        <span>설정</span>
+      </button>
+    </header>
+
+    <div class="soundbar" role="group" aria-label="소리 크기 조절">
+      <svg class="spk" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></svg>
+      <span class="sb-label">소리 크기</span>
+      <input id="volSlider" class="sb-range" type="range" min="0" max="100" step="5" value="90" aria-label="소리 크기" />
+      <span id="volVal" class="sb-val">90%</span>
+      <button id="btnVolTest" class="sb-test" type="button" aria-label="현재 소리 크기로 테스트 재생">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/></svg>
+        <span>테스트</span>
+      </button>
+    </div>
+
+    <main class="layout">
+      <section class="card hero" aria-label="번호 호출">
+        <div class="hero-top">
+          <div class="hero-main">
+            <div class="hero-label" id="currentLabel">호출 대기</div>
+            <div class="current idle" id="currentNumber" aria-live="polite">1<span class="unit">번</span></div>
+          </div>
+          <div class="next-badge" aria-label="다음 번호">
+            <span class="nb-label">다음 번호</span>
+            <span class="nb-value" id="nextValue">1<small>번</small></span>
+          </div>
+        </div>
+        <p class="hero-caption" id="heroCaption"></p>
+        <div class="actions">
+          <button id="btnNext" class="btn-big btn-next" type="button">
+            <span class="btn-line">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg>
+              다음 번호 호출
+            </span>
+          </button>
+          <button id="btnRecall" class="btn-big btn-recall" type="button" disabled>
+            <span class="btn-line">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
+              재호출
+            </span>
+          </button>
+        </div>
+        <div class="recent">
+          <span class="recent-label">최근 호출</span>
+          <div class="chips" id="recentChips"></div>
+        </div>
+      </section>
+
+      <section class="card quick" aria-label="주변 번호 빠른 호출">
+        <div class="card-head">
+          <div class="card-title-wrap">
+            <h2 class="card-title">빠른 호출</h2>
+            <span class="range-label" id="quickRange">1–10</span>
+          </div>
+          <div class="quick-nav">
+            <button id="quickPrev" class="icon-btn" type="button" aria-label="이전 번호대">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg>
+            </button>
+            <button id="quickLatest" class="mini-btn" type="button">최신</button>
+            <button id="quickNext" class="icon-btn" type="button" aria-label="다음 번호대">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+            </button>
+          </div>
+        </div>
+        <div class="quick-grid" id="quickGrid"></div>
+      </section>
+
+      <section class="card keypad" aria-label="번호 직접 입력">
+        <div class="card-head">
+          <h2 class="card-title">번호 직접 입력</h2>
+          <div class="kp-display empty" id="kpNum" aria-live="polite">—</div>
+        </div>
+        <p class="kp-preview" id="kpPreview">원하는 번호를 눌러 바로 호출하세요. (1~9999)</p>
+        <div class="keys" id="keypadKeys">
+          <button class="key" type="button" data-key="1">1</button>
+          <button class="key" type="button" data-key="2">2</button>
+          <button class="key" type="button" data-key="3">3</button>
+          <button class="key" type="button" data-key="4">4</button>
+          <button class="key" type="button" data-key="5">5</button>
+          <button class="key" type="button" data-key="6">6</button>
+          <button class="key" type="button" data-key="7">7</button>
+          <button class="key" type="button" data-key="8">8</button>
+          <button class="key" type="button" data-key="9">9</button>
+          <button class="key alt" type="button" data-key="back" aria-label="한 자리 지우기">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 5H9l-7 7 7 7h12a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1z"/><path d="m15.5 9.5 5 5M20.5 9.5l-5 5"/></svg>
+          </button>
+          <button class="key" type="button" data-key="0">0</button>
+          <button class="key alt" type="button" data-key="clear" aria-label="입력 전체 지우기">C</button>
+        </div>
+        <button id="btnCallTyped" class="call-btn" type="button" disabled>번호 호출</button>
+      </section>
+    </main>
+  </div>
+
+  <div id="backdrop" class="backdrop" hidden></div>
+  <section id="sheet" class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle" hidden>
+    <div class="sheet-head">
+      <h2 id="sheetTitle">설정</h2>
+      <button id="btnCloseSheet" class="icon-btn" type="button" aria-label="설정 닫기">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+      </button>
+    </div>
+    <div class="sheet-body">
+      <div class="field">
+        <div class="field-title"><span>안내 멘트</span></div>
+        <div class="opt-list" role="radiogroup" aria-label="안내 멘트">
+          <button type="button" class="opt" role="radio" aria-checked="true" data-phrase="menu">
+            <span class="dot"></span>
+            <span><span>{번호}번 고객님, 메뉴 나왔습니다.</span><span class="opt-note">기본 멘트</span></span>
+          </button>
+          <button type="button" class="opt" role="radio" aria-checked="false" data-phrase="pickup">
+            <span class="dot"></span>
+            <span><span>{번호}번 고객님, 픽업대로 와 주세요.</span></span>
+          </button>
+          <button type="button" class="opt" role="radio" aria-checked="false" data-phrase="custom">
+            <span class="dot"></span>
+            <span><span>직접 입력</span></span>
+          </button>
+        </div>
+        <div id="customBox" class="custom-box" hidden>
+          <input id="customInput" class="text-input" type="text" maxlength="80" placeholder="예: {번호}번 고객님, 음료 준비됐습니다." autocomplete="off" />
+          <p class="field-help">{번호} 또는 OOO 자리에 호출 번호가 들어가요. 자리 표시자가 없으면 맨 앞에 ‘번호번’이 붙어요.</p>
+          <p class="field-help" id="customPreview"></p>
+        </div>
+      </div>
+
+      <div class="field">
+        <div class="field-title"><span>재생 방식</span></div>
+        <div class="seg" role="group" aria-label="재생 방식">
+          <button type="button" data-sound="both" aria-pressed="true">벨소리 + 음성</button>
+          <button type="button" data-sound="bell" aria-pressed="false">벨소리만</button>
+        </div>
+      </div>
+
+      <div class="field">
+        <div class="field-title"><span>반복</span></div>
+        <div class="seg" role="group" aria-label="반복 횟수">
+          <button type="button" data-repeat="1" aria-pressed="true">1회</button>
+          <button type="button" data-repeat="2" aria-pressed="false">2회</button>
+        </div>
+      </div>
+
+      <div class="field">
+        <div class="field-title"><span>음성 속도</span><span class="field-value" id="rateVal">1.0x</span></div>
+        <input id="rateInput" class="rate-range" type="range" min="0.85" max="1.2" step="0.05" value="1" aria-label="음성 속도" />
+        <div class="rate-scale"><span>0.85x 느리게</span><span>1.2x 빠르게</span></div>
+      </div>
+
+      <div class="field">
+        <div class="field-title"><span>시작 번호</span></div>
+        <div class="start-row">
+          <button type="button" class="preset-btn" data-startpreset="1" aria-pressed="true">1번</button>
+          <button type="button" class="preset-btn" data-startpreset="101" aria-pressed="false">101번</button>
+          <input id="startInput" class="text-input start-input" type="number" inputmode="numeric" min="1" max="9999" step="1" value="1" aria-label="시작 번호 직접 입력" />
+        </div>
+        <p class="field-help" id="startHelp"></p>
+      </div>
+
+      <div class="field">
+        <div class="field-title"><span>소리 확인</span></div>
+        <div class="test-line">
+          <p class="voice-status" id="voiceStatus"></p>
+          <button id="btnSheetTest" class="test-btn" type="button">테스트</button>
+        </div>
+      </div>
+
+      <div class="field">
+        <div class="field-title"><span>오늘 번호 초기화</span></div>
+        <p class="field-help">오늘 호출한 번호와 최근 기록을 지우고 시작 번호로 되돌려요. 멘트·소리 설정은 그대로 남아요.</p>
+        <button id="resetBtn" class="reset-btn" type="button">오늘 번호 초기화</button>
+      </div>
+    </div>
+  </section>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      var LIMIT = 9999;
+      var RECENT_MAX = 12;
+      var GRID_COUNT = 10;
+      var FOLLOW_DELAY = 1450;
+      var KEYS = {
+        max: 'pickup.max',
+        last: 'pickup.last',
+        called: 'pickup.called',
+        recent: 'pickup.recent',
+        start: 'pickup.start',
+        phraseMode: 'pickup.phraseMode',
+        customText: 'pickup.customText',
+        soundMode: 'pickup.soundMode',
+        repeat: 'pickup.repeat',
+        rate: 'pickup.rate',
+        volume: 'pickup.volume'
+      };
+      var PHRASES = {
+        menu: function (n) { return n + '번 고객님, 메뉴 나왔습니다.'; },
+        pickup: function (n) { return n + '번 고객님, 픽업대로 와 주세요.'; }
+      };
+
+      /* ---------- storage ---------- */
+      function storeGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+      function storeSet(k, v) { try { localStorage.setItem(k, String(v)); } catch (e) {} }
+      function storeRemove(k) { try { localStorage.removeItem(k); } catch (e) {} }
+      function storeInt(k, fb) {
+        var v = storeGet(k);
+        if (v === null || v === '') return fb;
+        var n = parseInt(v, 10);
+        return isFinite(n) ? n : fb;
+      }
+      function storeJson(k, fb) {
+        var v = storeGet(k);
+        if (!v) return fb;
+        try { var j = JSON.parse(v); return Array.isArray(j) ? j : fb; } catch (e) { return fb; }
+      }
+      function clampInt(n, min, max) {
+        n = Math.floor(Number(n));
+        if (!isFinite(n)) return min;
+        return Math.min(max, Math.max(min, n));
+      }
+      function validNumbers(list) {
+        var out = [];
+        for (var i = 0; i < list.length; i++) {
+          var n = Math.floor(Number(list[i]));
+          if (isFinite(n) && n >= 1 && n <= LIMIT && out.indexOf(n) === -1) out.push(n);
+        }
+        return out;
+      }
+
+      /* ---------- state ---------- */
+      var state = {
+        maxNumber: clampInt(storeInt(KEYS.max, 0), 0, LIMIT),
+        last: null,
+        called: validNumbers(storeJson(KEYS.called, [])),
+        recent: validNumbers(storeJson(KEYS.recent, [])).slice(0, RECENT_MAX),
+        quickOffset: 0
+      };
+      var savedLast = storeInt(KEYS.last, 0);
+      state.last = (savedLast >= 1 && savedLast <= LIMIT) ? savedLast : (state.recent[0] || null);
+      (function () {
+        for (var i = 0; i < state.called.length; i++) {
+          if (state.called[i] > state.maxNumber) state.maxNumber = state.called[i];
+        }
+        if (state.last && state.last > state.maxNumber) state.maxNumber = state.last;
+        if (state.last && state.recent.indexOf(state.last) === -1) state.recent.unshift(state.last);
+      })();
+
+      var settings = {
+        startNumber: clampInt(storeInt(KEYS.start, 1), 1, LIMIT),
+        phraseMode: (function () { var v = storeGet(KEYS.phraseMode); return (v === 'menu' || v === 'pickup' || v === 'custom') ? v : 'menu'; })(),
+        customText: storeGet(KEYS.customText) || '',
+        soundMode: storeGet(KEYS.soundMode) === 'bell' ? 'bell' : 'both',
+        repeat: storeGet(KEYS.repeat) === '2' ? 2 : 1,
+        rate: (function () {
+          var r = parseFloat(storeGet(KEYS.rate));
+          if (!isFinite(r)) return 1;
+          return Math.round(Math.min(1.2, Math.max(0.85, r)) * 100) / 100;
+        })(),
+        volume: (function () {
+          var v = storeInt(KEYS.volume, 90);
+          return Math.min(100, Math.max(0, v)) / 100;
+        })()
+      };
+
+      /* ---------- dom ---------- */
+      function $(id) { return document.getElementById(id); }
+      var elCurrent = $('currentNumber');
+      var elCurrentLabel = $('currentLabel');
+      var elCaption = $('heroCaption');
+      var elNext = $('nextValue');
+      var elRecent = $('recentChips');
+      var elQuickRange = $('quickRange');
+      var elQuickGrid = $('quickGrid');
+      var elQuickPrev = $('quickPrev');
+      var elQuickLatest = $('quickLatest');
+      var elQuickNext = $('quickNext');
+      var elKpNum = $('kpNum');
+      var elKpPreview = $('kpPreview');
+      var elKeys = $('keypadKeys');
+      var elCallTyped = $('btnCallTyped');
+      var elVolSlider = $('volSlider');
+      var elVolVal = $('volVal');
+      var elRateInput = $('rateInput');
+      var elRateVal = $('rateVal');
+      var elStartInput = $('startInput');
+      var elStartHelp = $('startHelp');
+      var elCustomBox = $('customBox');
+      var elCustomInput = $('customInput');
+      var elCustomPreview = $('customPreview');
+      var elVoiceStatus = $('voiceStatus');
+      var elResetBtn = $('resetBtn');
+      var elBackdrop = $('backdrop');
+      var elSheet = $('sheet');
+      var elSheetClose = $('btnCloseSheet');
+      var elSettingsBtn = $('btnSettings');
+      var elToast = $('toast');
+
+      /* ---------- text helpers ---------- */
+      function phraseFor(num) {
+        if (settings.phraseMode === 'custom') {
+          var tpl = String(settings.customText || '').trim();
+          if (!tpl) return PHRASES.menu(num);
+          if (tpl.indexOf('{번호}') !== -1) return tpl.split('{번호}').join(String(num));
+          if (tpl.indexOf('OOO') !== -1) return tpl.split('OOO').join(String(num));
+          return num + '번 ' + tpl;
+        }
+        return (PHRASES[settings.phraseMode] || PHRASES.menu)(num);
+      }
+      function nextNumber() {
+        var n = state.maxNumber > 0 ? state.maxNumber + 1 : settings.startNumber;
+        return n > LIMIT ? null : n;
+      }
+      function formatRate(r) { return r.toFixed(2).replace(/0$/, '') + 'x'; }
+
+      /* ---------- toast ---------- */
+      var toastTimer = null;
+      function showToast(msg) {
+        elToast.textContent = msg;
+        elToast.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () { elToast.classList.remove('show'); }, 2200);
+      }
+
+      /* ---------- audio: chime ---------- */
+      var audioCtx = null;
+      var masterGain = null;
+      var activeOsc = [];
+      var playSeq = 0;
+      var lastUtterance = null;
+      var koVoice = null;
+
+      function ensureAudio() {
+        var AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return null;
+        try {
+          if (!audioCtx) {
+            audioCtx = new AC();
+            masterGain = audioCtx.createGain();
+            masterGain.gain.value = settings.volume;
+            masterGain.connect(audioCtx.destination);
+          }
+          if (masterGain) masterGain.gain.value = settings.volume;
+          if (audioCtx.state === 'suspended') {
+            var p = audioCtx.resume();
+            if (p && p.catch) p.catch(function () {});
+          }
+          return audioCtx;
+        } catch (e) { return null; }
+      }
+
+      function scheduleBell(ctx, dest, t0, freq, peak, decay) {
+        var partials = [
+          { mul: 1, gain: 1, decay: 1 },
+          { mul: 2.0, gain: 0.32, decay: 0.55 },
+          { mul: 3.01, gain: 0.14, decay: 0.4 },
+          { mul: 4.2, gain: 0.06, decay: 0.28 }
+        ];
+        for (var i = 0; i < partials.length; i++) {
+          var p = partials[i];
+          var osc = ctx.createOscillator();
+          var g = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq * p.mul, t0);
+          var d = decay * p.decay;
+          g.gain.setValueAtTime(0.0001, t0);
+          g.gain.exponentialRampToValueAtTime(Math.max(0.0002, peak * p.gain), t0 + 0.008);
+          g.gain.exponentialRampToValueAtTime(0.0001, t0 + d);
+          osc.connect(g);
+          g.connect(dest);
+          osc.start(t0);
+          osc.stop(t0 + d + 0.05);
+          activeOsc.push(osc);
+        }
+      }
+
+      function playChime() {
+        var ctx = ensureAudio();
+        if (!ctx || !masterGain) return false;
+        var t0 = ctx.currentTime + 0.03;
+        scheduleBell(ctx, masterGain, t0, 1318.51, 0.42, 1.15);       // 띵 (E6)
+        scheduleBell(ctx, masterGain, t0 + 0.36, 1046.5, 0.5, 1.45);  // 동~ (C6)
+        return true;
+      }
+
+      function stopSound() {
+        for (var i = 0; i < activeOsc.length; i++) {
+          try { activeOsc[i].stop(); } catch (e) {}
+          try { activeOsc[i].disconnect(); } catch (e) {}
+        }
+        activeOsc = [];
+        if ('speechSynthesis' in window) {
+          try { window.speechSynthesis.cancel(); } catch (e) {}
+        }
+      }
+
+      function sleep(ms) {
+        return new Promise(function (resolve) { setTimeout(resolve, ms); });
+      }
+
+      /* ---------- audio: speech ---------- */
+      function pickKoVoice() {
+        if (!('speechSynthesis' in window)) return null;
+        try {
+          var voices = window.speechSynthesis.getVoices() || [];
+          var ko = [];
+          for (var i = 0; i < voices.length; i++) {
+            if (/^ko(?:[-_]|$)/i.test(voices[i].lang || '')) ko.push(voices[i]);
+          }
+          if (!ko.length) return null;
+          for (var j = 0; j < ko.length; j++) {
+            if (/^ko[-_]KR$/i.test(ko[j].lang) && ko[j].localService) return ko[j];
+          }
+          for (var k = 0; k < ko.length; k++) {
+            if (/^ko[-_]KR$/i.test(ko[k].lang)) return ko[k];
+          }
+          return ko[0];
+        } catch (e) { return null; }
+      }
+      function refreshVoices() {
+        koVoice = pickKoVoice();
+        var txt = voiceStatusText();
+        if (elVoiceStatus) elVoiceStatus.textContent = txt;
+      }
+      function voiceSupported() {
+        return ('speechSynthesis' in window) && (typeof window.SpeechSynthesisUtterance !== 'undefined');
+      }
+      function voiceStatusText() {
+        if (!voiceSupported()) {
+          return '이 브라우저는 음성 합성을 지원하지 않아요. 차임벨은 정상 재생돼요.';
+        }
+        var v = pickKoVoice();
+        if (!v) return '한국어 음성을 아직 찾지 못했어요. 기기 TTS 설정을 확인해 주세요. (차임벨은 정상 재생)';
+        return '한국어 음성 사용 가능 · ' + (v.name || '기본 음성');
+      }
+
+      function speak(text) {
+        return new Promise(function (resolve) {
+          var synth = window.speechSynthesis;
+          if (!synth || typeof window.SpeechSynthesisUtterance === 'undefined') { resolve(); return; }
+          var settled = false;
+          var fb = null;
+          function done() {
+            if (settled) return;
+            settled = true;
+            if (fb) clearTimeout(fb);
+            resolve();
+          }
+          try {
+            var u = new SpeechSynthesisUtterance(text);
+            u.lang = 'ko-KR';
+            u.rate = settings.rate;
+            u.pitch = 1;
+            u.volume = settings.volume;
+            var v = pickKoVoice();
+            if (v) u.voice = v;
+            u.onend = done;
+            u.onerror = done;
+            lastUtterance = u;
+            var fbMs = Math.max(2200, Math.round((text.length * 300) / settings.rate) + 1200);
+            fb = setTimeout(done, fbMs);
+            if (synth.paused) { try { synth.resume(); } catch (e) {} }
+            synth.speak(u);
+          } catch (e) { done(); }
+        });
+      }
+
+      async function playCall(num) {
+        stopSound();
+        var token = ++playSeq;
+        ensureAudio();
+        var rounds = settings.repeat;
+        if (settings.soundMode === 'both') {
+          for (var i = 0; i < rounds; i++) {
+            if (token !== playSeq) return;
+            playChime();
+            await sleep(FOLLOW_DELAY);
+            if (token !== playSeq) return;
+            await speak(phraseFor(num));
+            if (token !== playSeq) return;
+            if (i < rounds - 1) await sleep(420);
+          }
+        } else {
+          for (var j = 0; j < rounds; j++) {
+            if (token !== playSeq) return;
+            playChime();
+            if (j < rounds - 1) await sleep(900);
+          }
+        }
+      }
+
+      function applyVolumeLive() {
+        if (audioCtx && masterGain) {
+          try { masterGain.gain.setTargetAtTime(settings.volume, audioCtx.currentTime, 0.015); } catch (e) { masterGain.gain.value = settings.volume; }
+        }
+        if (lastUtterance) { try { lastUtterance.volume = settings.volume; } catch (e) {} }
+      }
+
+      /* ---------- state mutation ---------- */
+      function saveCallState() {
+        storeSet(KEYS.max, state.maxNumber);
+        storeSet(KEYS.last, state.last === null ? '' : state.last);
+        storeSet(KEYS.called, JSON.stringify(state.called));
+        storeSet(KEYS.recent, JSON.stringify(state.recent));
+      }
+
+      function pulseCurrent() {
+        elCurrent.classList.remove('pulse');
+        void elCurrent.offsetWidth;
+        elCurrent.classList.add('pulse');
+      }
+
+      function callNumber(num, opts) {
+        num = clampInt(num, 1, LIMIT);
+        if (!num) return;
+        state.last = num;
+        if (num > state.maxNumber) state.maxNumber = num;
+        if (state.called.indexOf(num) === -1) state.called.push(num);
+        var rest = [];
+        for (var i = 0; i < state.recent.length; i++) { if (state.recent[i] !== num) rest.push(state.recent[i]); }
+        state.recent = [num].concat(rest).slice(0, RECENT_MAX);
+        state.quickOffset = 0;
+        saveCallState();
+        renderHero();
+        renderQuick();
+        renderKeypad();
+        pulseCurrent();
+        ensureAudio();
+        playCall(num);
+        if (opts && opts.toast) showToast(opts.toast);
+      }
+
+      function callNext() {
+        var n = nextNumber();
+        if (n === null) {
+          showToast('9999번까지 호출할 수 있어요. 설정에서 오늘 번호를 초기화해 주세요.');
+          return;
+        }
+        callNumber(n);
+      }
+
+      function recall() {
+        if (state.last === null) return;
+        ensureAudio();
+        pulseCurrent();
+        playCall(state.last);
+      }
+
+      function resetToday() {
+        state.maxNumber = 0;
+        state.last = null;
+        state.called = [];
+        state.recent = [];
+        state.quickOffset = 0;
+        storeRemove(KEYS.max);
+        storeRemove(KEYS.last);
+        storeRemove(KEYS.called);
+        storeRemove(KEYS.recent);
+        stopSound();
+        renderHero();
+        renderQuick();
+        renderKeypad();
+        showToast('번호를 초기화했어요. 다음 번호는 ' + settings.startNumber + '번이에요.');
+      }
+
+      /* ---------- render ---------- */
+      function renderHero() {
+        var nxt = nextNumber();
+        elNext.innerHTML = (nxt === null ? '—' : String(nxt)) + '<small>번</small>';
+        var idle = state.last === null;
+        elCurrent.classList.toggle('idle', idle);
+        if (idle) {
+          elCurrent.innerHTML = String(settings.startNumber) + '<span class="unit">번</span>';
+          elCurrentLabel.textContent = '호출 대기';
+          elCaption.textContent = '‘다음 번호 호출’을 누르면 ' + settings.startNumber + '번으로 안내해요.';
+          elCurrent.setAttribute('aria-label', '호출 대기, 시작 번호 ' + settings.startNumber + '번');
+        } else {
+          elCurrent.innerHTML = String(state.last) + '<span class="unit">번</span>';
+          elCurrentLabel.textContent = '지금 호출';
+          elCaption.textContent = phraseFor(state.last);
+          elCurrent.setAttribute('aria-label', '지금 호출 번호 ' + state.last + '번');
+        }
+        $('btnRecall').disabled = idle;
+        if (!state.recent.length) {
+          elRecent.innerHTML = '<span class="chip-empty">최근 호출한 번호가 없어요</span>';
+        } else {
+          var html = '';
+          for (var i = 0; i < state.recent.length; i++) {
+            var n = state.recent[i];
+            html += '<button type="button" class="chip' + (n === state.last ? ' current' : '') + '" data-recent="' + n + '" aria-label="' + n + '번 다시 호출">' + n + '</button>';
+          }
+          elRecent.innerHTML = html;
+        }
+      }
+
+      function quickWindow() {
+        var maxStart = LIMIT - GRID_COUNT + 1;
+        var anchor = state.maxNumber > 0 ? state.maxNumber : settings.startNumber;
+        var base = clampInt(anchor - 5, 1, maxStart);
+        var start = clampInt(base + state.quickOffset * GRID_COUNT, 1, maxStart);
+        return { start: start, end: start + GRID_COUNT - 1, base: base };
+      }
+
+      function renderQuick() {
+        var w = quickWindow();
+        elQuickRange.textContent = w.start + '–' + w.end;
+        var html = '';
+        for (var n = w.start; n <= w.end; n++) {
+          var called = state.called.indexOf(n) !== -1;
+          var latest = n === state.last;
+          var tag = latest ? '최근 호출' : (called ? '호출함' : '호출 전');
+          html += '<button type="button" class="num-btn' + (called ? ' called' : '') + (latest ? ' latest' : '') +
+            '" data-num="' + n + '" aria-label="' + n + '번 ' + (called ? '호출함' : '호출 전') + (latest ? ', 최근 호출' : '') +
+            '"><span class="num">' + n + '</span><span class="tag">' + tag + '</span></button>';
+        }
+        elQuickGrid.innerHTML = html;
+        var maxStart = LIMIT - GRID_COUNT + 1;
+        elQuickPrev.disabled = w.start <= 1;
+        elQuickNext.disabled = w.start >= maxStart;
+        elQuickLatest.disabled = state.quickOffset === 0;
+        elQuickLatest.classList.toggle('on', state.quickOffset !== 0);
+      }
+
+      var typed = '';
+      function renderKeypad() {
+        var num = typed === '' ? null : parseInt(typed, 10);
+        elKpNum.textContent = typed === '' ? '—' : typed;
+        elKpNum.classList.toggle('empty', typed === '');
+        elCallTyped.disabled = !num;
+        if (!num) {
+          elKpPreview.textContent = '원하는 번호를 눌러 바로 호출하세요. (1~9999)';
+        } else {
+          var already = state.called.indexOf(num) !== -1 ? '이미 호출한 번호 · ' : '';
+          elKpPreview.textContent = already + phraseFor(num);
+        }
+      }
+
+      function syncRateSlider() {
+        var min = 0.85, max = 1.2;
+        var pct = ((settings.rate - min) / (max - min)) * 100;
+        elRateInput.value = String(settings.rate);
+        elRateInput.style.setProperty('--p', pct + '%');
+        elRateVal.textContent = formatRate(settings.rate);
+      }
+      function syncVolSlider() {
+        var pct = Math.round(settings.volume * 100);
+        elVolSlider.value = String(pct);
+        elVolSlider.style.setProperty('--p', pct + '%');
+        elVolVal.textContent = pct + '%';
+        elVolSlider.setAttribute('aria-valuetext', pct + '%');
+      }
+
+      /* ---------- settings sheet ---------- */
+      var sheetOpen = false;
+      var resetArmTimer = null;
+
+      function setPressed(selector, attr, value) {
+        var nodes = document.querySelectorAll(selector);
+        for (var i = 0; i < nodes.length; i++) {
+          var hit = nodes[i].getAttribute(attr) === String(value);
+          if (selector.indexOf('data-phrase') !== -1) nodes[i].setAttribute('aria-checked', hit ? 'true' : 'false');
+          else nodes[i].setAttribute('aria-pressed', hit ? 'true' : 'false');
+        }
+      }
+
+      function disarmReset() {
+        elResetBtn.classList.remove('armed');
+        elResetBtn.textContent = '오늘 번호 초기화';
+        if (resetArmTimer) { clearTimeout(resetArmTimer); resetArmTimer = null; }
+      }
+
+      function updateCustomPreview() {
+        if (settings.phraseMode !== 'custom') return;
+        var sample = state.last !== null ? state.last : settings.startNumber;
+        elCustomPreview.textContent = '미리보기: ' + phraseFor(sample);
+      }
+
+      function updateStartHelp() {
+        if (state.maxNumber > 0) {
+          elStartHelp.textContent = '오늘 이미 ' + state.maxNumber + '번까지 호출했어요. 바꾼 시작 번호는 ‘오늘 번호 초기화’ 후부터 적용돼요.';
+        } else {
+          elStartHelp.textContent = '호출 기록이 없을 때 ‘다음 번호 호출’이 이 번호부터 시작해요.';
+        }
+      }
+
+      function syncSettingsUI() {
+        setPressed('[data-phrase]', 'data-phrase', settings.phraseMode);
+        elCustomBox.hidden = settings.phraseMode !== 'custom';
+        elCustomInput.value = settings.customText;
+        updateCustomPreview();
+        setPressed('[data-sound]', 'data-sound', settings.soundMode);
+        setPressed('[data-repeat]', 'data-repeat', settings.repeat);
+        syncRateSlider();
+        elStartInput.value = String(settings.startNumber);
+        setPressed('[data-startpreset]', 'data-startpreset', settings.startNumber);
+        updateStartHelp();
+        elVoiceStatus.textContent = voiceStatusText();
+        disarmReset();
+      }
+
+      function openSheet() {
+        if (sheetOpen) return;
+        sheetOpen = true;
+        syncSettingsUI();
+        elBackdrop.hidden = false;
+        elSheet.hidden = false;
+        void elSheet.offsetWidth;
+        elBackdrop.classList.add('show');
+        elSheet.classList.add('show');
+        document.body.style.overflow = 'hidden';
+        try { elSheetClose.focus({ preventScroll: true }); } catch (e) {}
+      }
+      function closeSheet() {
+        if (!sheetOpen) return;
+        sheetOpen = false;
+        elBackdrop.classList.remove('show');
+        elSheet.classList.remove('show');
+        document.body.style.overflow = '';
+        setTimeout(function () {
+          if (sheetOpen) return;
+          elBackdrop.hidden = true;
+          elSheet.hidden = true;
+        }, 200);
+        try { elSettingsBtn.focus({ preventScroll: true }); } catch (e) {}
+      }
+
+      /* ---------- events ---------- */
+      $('btnNext').addEventListener('click', callNext);
+      $('btnRecall').addEventListener('click', recall);
+
+      elRecent.addEventListener('click', function (e) {
+        var btn = e.target.closest ? e.target.closest('[data-recent]') : null;
+        if (!btn) return;
+        callNumber(parseInt(btn.getAttribute('data-recent'), 10));
+      });
+
+      elQuickGrid.addEventListener('click', function (e) {
+        var btn = e.target.closest ? e.target.closest('[data-num]') : null;
+        if (!btn) return;
+        callNumber(parseInt(btn.getAttribute('data-num'), 10));
+      });
+
+      function shiftQuick(dir) {
+        var before = quickWindow().start;
+        state.quickOffset += dir;
+        var after = quickWindow().start;
+        if (after === before) state.quickOffset -= dir;
+        renderQuick();
+      }
+      elQuickPrev.addEventListener('click', function () { shiftQuick(-1); });
+      elQuickNext.addEventListener('click', function () { shiftQuick(1); });
+      elQuickLatest.addEventListener('click', function () { state.quickOffset = 0; renderQuick(); });
+
+      elKeys.addEventListener('click', function (e) {
+        var btn = e.target.closest ? e.target.closest('[data-key]') : null;
+        if (!btn) return;
+        var key = btn.getAttribute('data-key');
+        if (key === 'back') {
+          typed = typed.slice(0, -1);
+        } else if (key === 'clear') {
+          typed = '';
+        } else if (/^[0-9]$/.test(key)) {
+          if (typed === '' && key === '0') return;
+          if (typed.length >= 4) { showToast('번호는 4자리까지 입력할 수 있어요.'); return; }
+          typed += key;
+        }
+        renderKeypad();
+      });
+
+      elCallTyped.addEventListener('click', function () {
+        var num = parseInt(typed, 10);
+        if (!num) return;
+        typed = '';
+        callNumber(num);
+        renderKeypad();
+      });
+
+      elVolSlider.addEventListener('input', function () {
+        var pct = clampInt(elVolSlider.value, 0, 100);
+        settings.volume = pct / 100;
+        storeSet(KEYS.volume, pct);
+        elVolVal.textContent = pct + '%';
+        elVolSlider.style.setProperty('--p', pct + '%');
+        elVolSlider.setAttribute('aria-valuetext', pct + '%');
+        applyVolumeLive();
+      });
+
+      function runSoundTest() {
+        var n = state.last !== null ? state.last : settings.startNumber;
+        ensureAudio();
+        playCall(n);
+        showToast('소리 테스트 · ' + n + '번 멘트를 ' + Math.round(settings.volume * 100) + '%로 재생해요');
+      }
+      $('btnVolTest').addEventListener('click', runSoundTest);
+      $('btnSheetTest').addEventListener('click', runSoundTest);
+
+      elSettingsBtn.addEventListener('click', openSheet);
+      elSheetClose.addEventListener('click', closeSheet);
+      elBackdrop.addEventListener('click', closeSheet);
+      document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape' && sheetOpen) closeSheet();
+      });
+
+      var phraseBtns = document.querySelectorAll('[data-phrase]');
+      for (var pi = 0; pi < phraseBtns.length; pi++) {
+        (function (btn) {
+          btn.addEventListener('click', function () {
+            settings.phraseMode = btn.getAttribute('data-phrase');
+            storeSet(KEYS.phraseMode, settings.phraseMode);
+            setPressed('[data-phrase]', 'data-phrase', settings.phraseMode);
+            elCustomBox.hidden = settings.phraseMode !== 'custom';
+            updateCustomPreview();
+            renderHero();
+            renderKeypad();
+          });
+        })(phraseBtns[pi]);
+      }
+      elCustomInput.addEventListener('input', function () {
+        settings.customText = elCustomInput.value;
+        storeSet(KEYS.customText, settings.customText);
+        updateCustomPreview();
+        renderHero();
+        renderKeypad();
+      });
+
+      var soundBtns = document.querySelectorAll('[data-sound]');
+      for (var si = 0; si < soundBtns.length; si++) {
+        (function (btn) {
+          btn.addEventListener('click', function () {
+            settings.soundMode = btn.getAttribute('data-sound') === 'bell' ? 'bell' : 'both';
+            storeSet(KEYS.soundMode, settings.soundMode);
+            setPressed('[data-sound]', 'data-sound', settings.soundMode);
+          });
+        })(soundBtns[si]);
+      }
+
+      var repeatBtns = document.querySelectorAll('[data-repeat]');
+      for (var ri = 0; ri < repeatBtns.length; ri++) {
+        (function (btn) {
+          btn.addEventListener('click', function () {
+            settings.repeat = btn.getAttribute('data-repeat') === '2' ? 2 : 1;
+            storeSet(KEYS.repeat, settings.repeat);
+            setPressed('[data-repeat]', 'data-repeat', settings.repeat);
+          });
+        })(repeatBtns[ri]);
+      }
+
+      elRateInput.addEventListener('input', function () {
+        var r = parseFloat(elRateInput.value);
+        if (!isFinite(r)) return;
+        settings.rate = Math.round(Math.min(1.2, Math.max(0.85, r)) * 100) / 100;
+        storeSet(KEYS.rate, settings.rate);
+        var pct = ((settings.rate - 0.85) / (1.2 - 0.85)) * 100;
+        elRateInput.style.setProperty('--p', pct + '%');
+        elRateVal.textContent = formatRate(settings.rate);
+      });
+
+      var startPresets = document.querySelectorAll('[data-startpreset]');
+      for (var xi = 0; xi < startPresets.length; xi++) {
+        (function (btn) {
+          btn.addEventListener('click', function () {
+            settings.startNumber = clampInt(btn.getAttribute('data-startpreset'), 1, LIMIT);
+            storeSet(KEYS.start, settings.startNumber);
+            elStartInput.value = String(settings.startNumber);
+            setPressed('[data-startpreset]', 'data-startpreset', settings.startNumber);
+            updateStartHelp();
+            updateCustomPreview();
+            renderHero();
+            renderQuick();
+          });
+        })(startPresets[xi]);
+      }
+      elStartInput.addEventListener('input', function () {
+        var n = parseInt(elStartInput.value, 10);
+        if (!isFinite(n) || n < 1 || n > LIMIT) return;
+        settings.startNumber = n;
+        storeSet(KEYS.start, n);
+        setPressed('[data-startpreset]', 'data-startpreset', n);
+        updateStartHelp();
+        updateCustomPreview();
+        renderHero();
+        renderQuick();
+      });
+      elStartInput.addEventListener('blur', function () {
+        elStartInput.value = String(settings.startNumber);
+      });
+      elStartInput.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') { e.preventDefault(); elStartInput.blur(); }
+      });
+
+      elResetBtn.addEventListener('click', function () {
+        if (!elResetBtn.classList.contains('armed')) {
+          elResetBtn.classList.add('armed');
+          elResetBtn.textContent = '한 번 더 누르면 초기화돼요';
+          resetArmTimer = setTimeout(disarmReset, 4000);
+          return;
+        }
+        disarmReset();
+        resetToday();
+        closeSheet();
+      });
+
+      if (voiceSupported()) {
+        refreshVoices();
+        if (typeof window.speechSynthesis.addEventListener === 'function') {
+          window.speechSynthesis.addEventListener('voiceschanged', refreshVoices);
+        }
+        setTimeout(refreshVoices, 600);
+      } else {
+        elVoiceStatus.textContent = voiceStatusText();
+      }
+
+      /* ---------- init ---------- */
+      syncVolSlider();
+      elVolSlider.style.setProperty('--p', Math.round(settings.volume * 100) + '%');
+      renderHero();
+      renderQuick();
+      renderKeypad();
+
+      // pick up a storage sync from another device while the page is open
+      window.addEventListener('storage', function (e) {
+        if (!e.key || e.key.indexOf('pickup.') !== 0) return;
+        try { location.reload(); } catch (err) {}
+      });
+    })();
+  </script>
+</body>
+</html>
