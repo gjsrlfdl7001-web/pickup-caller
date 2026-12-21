@@ -298,6 +298,19 @@
       color: var(--quiet);
       margin-left: 1px;
     }
+    .caption-row {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 4px 8px;
+      margin: -2px 0 0;
+      min-width: 0;
+    }
+    .caption-row .hero-caption {
+      flex: 1 1 160px;
+      min-width: 0;
+      margin: 0;
+    }
     .hero-caption {
       margin: -2px 0 0;
       min-height: 21px;
@@ -307,6 +320,36 @@
       color: var(--quiet);
       word-break: keep-all;
       overflow-wrap: anywhere;
+    }
+    .play-status {
+      flex: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      margin: 0;
+      padding: 3px 9px 3px 7px;
+      border-radius: 999px;
+      background: var(--fill);
+      color: var(--quiet);
+      font-size: 11.5px;
+      font-weight: 700;
+      line-height: 1.25;
+      white-space: nowrap;
+    }
+    .play-status .ps-dot {
+      width: 7px;
+      height: 7px;
+      flex: none;
+      border-radius: 50%;
+      background: var(--key);
+      animation: ps-blink 1s ease-in-out infinite;
+    }
+    @keyframes ps-blink {
+      0%, 100% { opacity: 1; }
+      50% { opacity: .3; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .play-status .ps-dot { animation: none; }
     }
     .actions {
       display: grid;
@@ -362,6 +405,13 @@
       -webkit-overflow-scrolling: touch;
     }
     .chips::-webkit-scrollbar { display: none; }
+    .chip,
+    .recent-chip {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      line-height: 1;
+    }
     .chip {
       flex: none;
       min-height: 44px;
@@ -716,6 +766,40 @@
       font-weight: 600;
       color: var(--quiet);
     }
+    .select-wrap { position: relative; }
+    .select-input {
+      width: 100%;
+      min-height: 50px;
+      padding: 0 40px 0 14px;
+      border: 0;
+      border-radius: var(--radius-part);
+      background: var(--fill);
+      color: var(--text);
+      font: inherit;
+      font-size: 15px;
+      font-weight: 700;
+      line-height: 1.3;
+      -webkit-appearance: none;
+      appearance: none;
+      cursor: pointer;
+      text-overflow: ellipsis;
+    }
+    .select-input:focus-visible { outline: 2px solid var(--focus); outline-offset: 0; }
+    .select-input:disabled { opacity: .5; cursor: default; }
+    .select-wrap::after {
+      content: "";
+      position: absolute;
+      right: 18px;
+      top: 50%;
+      width: 8px;
+      height: 8px;
+      border-right: 2px solid var(--quiet);
+      border-bottom: 2px solid var(--quiet);
+      transform: translateY(-70%) rotate(45deg);
+      pointer-events: none;
+    }
+    .tone-row { display: flex; gap: 8px; }
+    .tone-row .preset-btn { flex: 1; min-width: 0; padding: 0 8px; }
     .start-row { display: flex; align-items: center; gap: 8px; }
     .preset-btn {
       flex: none;
@@ -822,7 +906,10 @@
             <span class="nb-value" id="nextValue">1<small>번</small></span>
           </div>
         </div>
-        <p class="hero-caption" id="heroCaption"></p>
+        <div class="caption-row">
+          <p class="hero-caption" id="heroCaption"></p>
+          <p class="play-status" id="playStatus" role="status" aria-live="polite" hidden></p>
+        </div>
         <div class="actions">
           <button id="btnNext" class="btn-big btn-next" type="button">
             <span class="btn-line">
@@ -916,7 +1003,7 @@
         </div>
         <div id="customBox" class="custom-box" hidden>
           <input id="customInput" class="text-input" type="text" maxlength="80" placeholder="예: {번호}번 고객님, 음료 준비됐습니다." autocomplete="off" />
-          <p class="field-help">{번호} 또는 OOO 자리에 호출 번호가 들어가요. 자리 표시자가 없으면 맨 앞에 ‘번호번’이 붙어요.</p>
+          <p class="field-help">{번호} 또는 OOO 자리에 호출 번호가 들어가요. 자리 표시자가 없으면 맨 앞에 ‘번호번’이 붙어요. ‘번’ 앞 숫자는 화면에 숫자로 보이고, 음성으로는 ‘일·이·삼’처럼 한자어로 읽어요.</p>
           <p class="field-help" id="customPreview"></p>
         </div>
       </div>
@@ -941,6 +1028,27 @@
         <div class="field-title"><span>음성 속도</span><span class="field-value" id="rateVal">1.0x</span></div>
         <input id="rateInput" class="rate-range" type="range" min="0.85" max="1.2" step="0.05" value="1" aria-label="음성 속도" />
         <div class="rate-scale"><span>0.85x 느리게</span><span>1.2x 빠르게</span></div>
+      </div>
+
+      <div class="field">
+        <div class="field-title"><span>음성(목소리)</span><span class="field-value" id="voiceCountVal"></span></div>
+        <div class="select-wrap">
+          <select id="voiceSelect" class="select-input" aria-label="한국어 음성 선택">
+            <option value="auto">자동 추천</option>
+          </select>
+        </div>
+        <p class="field-help" id="voiceHelp">기기에서 제공하는 한국어 음성 중 가장 자연스러운 목소리를 자동으로 골라요. 다른 목소리를 고르면 바로 그 음성으로 안내해요.</p>
+      </div>
+
+      <div class="field">
+        <div class="field-title"><span>음성 높낮이(피치)</span><span class="field-value" id="pitchVal">1.03</span></div>
+        <input id="pitchInput" class="rate-range" type="range" min="0.85" max="1.2" step="0.01" value="1.03" aria-label="음성 높낮이" />
+        <div class="rate-scale"><span>0.85 낮게</span><span>1.2 높게</span></div>
+        <div class="tone-row">
+          <button type="button" class="preset-btn" data-tone="natural" aria-pressed="true">자연스럽게</button>
+          <button type="button" class="preset-btn" data-tone="bright" aria-pressed="false">밝게</button>
+          <button type="button" class="preset-btn" data-tone="calm" aria-pressed="false">차분하게</button>
+        </div>
       </div>
 
       <div class="field">
@@ -979,6 +1087,12 @@
       var RECENT_MAX = 12;
       var GRID_COUNT = 10;
       var FOLLOW_DELAY = 1450;
+      var QUEUE_GAP = 250;
+      var ROUND_GAP = 420;
+      var BELL_GAP = 900;
+      var CHIME_TAIL = 1500;
+      var DEFAULT_PITCH = 1.03;
+      var TONE_PRESETS = { natural: 1.03, bright: 1.08, calm: 0.97 };
       var KEYS = {
         max: 'pickup.max',
         last: 'pickup.last',
@@ -990,12 +1104,46 @@
         soundMode: 'pickup.soundMode',
         repeat: 'pickup.repeat',
         rate: 'pickup.rate',
-        volume: 'pickup.volume'
+        volume: 'pickup.volume',
+        voice: 'pickup.voice',
+        pitch: 'pickup.pitch'
       };
       var PHRASES = {
         menu: function (n) { return n + '번 고객님, 메뉴 나왔습니다.'; },
         pickup: function (n) { return n + '번 고객님, 픽업대로 와 주세요.'; }
       };
+      var PHRASES_SPEECH = {
+        menu: function (n) { return numberToSinoKorean(n) + '번 고객님, 메뉴 나왔습니다.'; },
+        pickup: function (n) { return numberToSinoKorean(n) + '번 고객님, 픽업대로 와 주세요.'; }
+      };
+
+      /* ---------- korean number reading for TTS ---------- */
+      var SINO_DIGITS = ['영', '일', '이', '삼', '사', '오', '육', '칠', '팔', '구'];
+      var SINO_UNITS = ['', '십', '백', '천'];
+      // 1~9999를 TTS가 '한번/두번'으로 오독하지 않도록 한자어 수사로 변환 (1→일, 10→십, 101→백일, 1004→천사)
+      function numberToSinoKorean(n) {
+        n = Math.floor(Number(n));
+        if (!isFinite(n) || n === 0) return '영';
+        if (n < 0 || n > 9999) return String(n);
+        var str = String(n);
+        var out = '';
+        for (var i = 0; i < str.length; i++) {
+          var d = parseInt(str.charAt(i), 10);
+          var place = str.length - 1 - i;
+          if (d === 0) continue;
+          if (!(d === 1 && place > 0)) out += SINO_DIGITS[d];
+          out += SINO_UNITS[place];
+        }
+        return out;
+      }
+      // 숫자 뒤 '번'이 붙은 곳(예: 101번, {번호} 자리)을 한자어 발음으로 바꿔요.
+      function localizeNumbersForSpeech(text) {
+        return String(text).replace(/(\d+)(\s*번)/g, function (m, digits, tail) {
+          var v = parseInt(digits, 10);
+          if (!isFinite(v) || v < 1 || v > LIMIT) return m;
+          return numberToSinoKorean(v) + tail;
+        });
+      }
 
       /* ---------- storage ---------- */
       function storeGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
@@ -1058,6 +1206,12 @@
         volume: (function () {
           var v = storeInt(KEYS.volume, 90);
           return Math.min(100, Math.max(0, v)) / 100;
+        })(),
+        voiceURI: storeGet(KEYS.voice) || '',
+        pitch: (function () {
+          var p = parseFloat(storeGet(KEYS.pitch));
+          if (!isFinite(p)) return DEFAULT_PITCH;
+          return Math.round(Math.min(1.2, Math.max(0.85, p)) * 100) / 100;
         })()
       };
 
@@ -1081,6 +1235,11 @@
       var elVolVal = $('volVal');
       var elRateInput = $('rateInput');
       var elRateVal = $('rateVal');
+      var elPitchInput = $('pitchInput');
+      var elPitchVal = $('pitchVal');
+      var elVoiceSelect = $('voiceSelect');
+      var elVoiceCount = $('voiceCountVal');
+      var elPlayStatus = $('playStatus');
       var elStartInput = $('startInput');
       var elStartHelp = $('startHelp');
       var elCustomBox = $('customBox');
@@ -1105,6 +1264,18 @@
         }
         return (PHRASES[settings.phraseMode] || PHRASES.menu)(num);
       }
+      // 화면에는 숫자 그대로 두고, TTS로 넘기는 발화 문자열만 한자어 수사로 바꿔요.
+      function speechTextFor(num) {
+        if (settings.phraseMode === 'custom') {
+          var tpl = String(settings.customText || '').trim();
+          if (!tpl) return PHRASES_SPEECH.menu(num);
+          var sino = numberToSinoKorean(num);
+          if (tpl.indexOf('{번호}') !== -1) return localizeNumbersForSpeech(tpl.split('{번호}').join(sino));
+          if (tpl.indexOf('OOO') !== -1) return localizeNumbersForSpeech(tpl.split('OOO').join(sino));
+          return localizeNumbersForSpeech(sino + '번 ' + tpl);
+        }
+        return (PHRASES_SPEECH[settings.phraseMode] || PHRASES_SPEECH.menu)(num);
+      }
       function nextNumber() {
         var n = state.maxNumber > 0 ? state.maxNumber + 1 : settings.startNumber;
         return n > LIMIT ? null : n;
@@ -1124,7 +1295,6 @@
       var audioCtx = null;
       var masterGain = null;
       var activeOsc = [];
-      var playSeq = 0;
       var lastUtterance = null;
       var koVoice = null;
 
@@ -1197,25 +1367,74 @@
       }
 
       /* ---------- audio: speech ---------- */
-      function pickKoVoice() {
-        if (!('speechSynthesis' in window)) return null;
+      function voiceKey(v) {
+        if (!v) return '';
+        return String(v.voiceURI || v.name || ((v.lang || '') + ':' + (v.localService ? 'local' : 'remote')));
+      }
+      // 고품질·자연스러운 한국어 음성일수록 높은 점수 (Natural/Online > Google > Yuna·Sora·Heami·Samsung)
+      function voiceScore(v) {
+        var name = String(v.name || '');
+        var lang = String(v.lang || '');
+        var s = 0;
+        if (/natural|neural|premium|enhanced/i.test(name)) s += 60;
+        if (/online/i.test(name)) s += 45;
+        if (/google/i.test(name)) s += 40;
+        if (/yuna|sora/i.test(name)) s += 40;
+        if (/heami|jungah|jihoon|hyunsu|studio/i.test(name)) s += 35;
+        if (/samsung/i.test(name)) s += 25;
+        if (/^ko[-_]KR$/i.test(lang)) s += 8;
+        if (v.localService === false) s += 5;
+        if (v.default) s += 2;
+        return s;
+      }
+      function koVoices() {
         try {
+          if (!voiceSupported()) return [];
           var voices = window.speechSynthesis.getVoices() || [];
           var ko = [];
           for (var i = 0; i < voices.length; i++) {
-            if (/^ko(?:[-_]|$)/i.test(voices[i].lang || '')) ko.push(voices[i]);
+            var v = voices[i];
+            if (!v) continue;
+            var lang = String(v.lang || '');
+            var name = String(v.name || '');
+            if (/^ko(?:[-_]|$)/i.test(lang) || /korean|한국/i.test(name)) ko.push(v);
           }
-          if (!ko.length) return null;
-          for (var j = 0; j < ko.length; j++) {
-            if (/^ko[-_]KR$/i.test(ko[j].lang) && ko[j].localService) return ko[j];
+          ko.sort(function (a, b) { return voiceScore(b) - voiceScore(a); });
+          return ko;
+        } catch (e) { return []; }
+      }
+      function pickKoVoice() {
+        var list = koVoices();
+        if (!list.length) return null;
+        var want = settings.voiceURI;
+        if (want) {
+          for (var i = 0; i < list.length; i++) {
+            if (voiceKey(list[i]) === want || list[i].name === want) return list[i];
           }
-          for (var k = 0; k < ko.length; k++) {
-            if (/^ko[-_]KR$/i.test(ko[k].lang)) return ko[k];
-          }
-          return ko[0];
-        } catch (e) { return null; }
+        }
+        return list[0];
+      }
+      function escHtml(s) {
+        return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+      }
+      function renderVoiceOptions() {
+        if (!elVoiceSelect) return;
+        var list = koVoices();
+        var saved = settings.voiceURI || '';
+        var html = '<option value="auto">자동 추천' + (list.length ? ' (' + escHtml(list[0].name || '기본 음성') + ')' : '') + '</option>';
+        var found = false;
+        for (var i = 0; i < list.length; i++) {
+          var key = voiceKey(list[i]);
+          if (key === saved) found = true;
+          html += '<option value="' + escHtml(key) + '">' + escHtml(list[i].name || ('한국어 음성 ' + (i + 1))) + '</option>';
+        }
+        elVoiceSelect.innerHTML = html;
+        elVoiceSelect.value = (saved && found) ? saved : 'auto';
+        elVoiceSelect.disabled = !list.length;
+        if (elVoiceCount) elVoiceCount.textContent = list.length ? ('한국어 음성 ' + list.length + '개') : '한국어 음성 없음';
       }
       function refreshVoices() {
+        renderVoiceOptions();
         koVoice = pickKoVoice();
         var txt = voiceStatusText();
         if (elVoiceStatus) elVoiceStatus.textContent = txt;
@@ -1229,7 +1448,8 @@
         }
         var v = pickKoVoice();
         if (!v) return '한국어 음성을 아직 찾지 못했어요. 기기 TTS 설정을 확인해 주세요. (차임벨은 정상 재생)';
-        return '한국어 음성 사용 가능 · ' + (v.name || '기본 음성');
+        var picked = !!settings.voiceURI && (voiceKey(v) === settings.voiceURI || v.name === settings.voiceURI);
+        return (picked ? '선택한 음성 · ' : '한국어 음성 사용 가능 · ') + (v.name || '기본 음성');
       }
 
       function speak(text) {
@@ -1248,14 +1468,14 @@
             var u = new SpeechSynthesisUtterance(text);
             u.lang = 'ko-KR';
             u.rate = settings.rate;
-            u.pitch = 1;
+            u.pitch = settings.pitch;
             u.volume = settings.volume;
             var v = pickKoVoice();
             if (v) u.voice = v;
             u.onend = done;
             u.onerror = done;
             lastUtterance = u;
-            var fbMs = Math.max(2200, Math.round((text.length * 300) / settings.rate) + 1200);
+            var fbMs = Math.max(2400, Math.round((text.length * 300) / settings.rate) + 1200);
             fb = setTimeout(done, fbMs);
             if (synth.paused) { try { synth.resume(); } catch (e) {} }
             synth.speak(u);
@@ -1263,27 +1483,93 @@
         });
       }
 
-      async function playCall(num) {
+      /* ---------- audio: sequential play queue ---------- */
+      var playQueue = [];
+      var queueEpoch = 0;
+      var queueRunning = false;
+      var playingNow = null;
+
+      function renderPlayStatus() {
+        if (!elPlayStatus) return;
+        if (playingNow === null && !playQueue.length) {
+          elPlayStatus.hidden = true;
+          elPlayStatus.textContent = '';
+          return;
+        }
+        var parts = [];
+        if (playingNow !== null) parts.push('재생 중 · ' + playingNow + '번');
+        if (playQueue.length) parts.push('대기 ' + playQueue.length + '건');
+        elPlayStatus.hidden = false;
+        elPlayStatus.innerHTML = '<span class="ps-dot" aria-hidden="true"></span><span>' + escHtml(parts.join(' · ')) + '</span>';
+      }
+
+      function enqueueCall(num, opts) {
+        playQueue.push(num);
+        renderPlayStatus();
+        if (opts && opts.toast) showToast(opts.toast);
+        if (!queueRunning) runQueue();
+      }
+
+      function clearPlayQueue() {
+        queueEpoch++;
+        playQueue = [];
+        queueRunning = false;
+        playingNow = null;
         stopSound();
-        var token = ++playSeq;
+        renderPlayStatus();
+      }
+
+      async function playOneCall(num, myEpoch) {
         ensureAudio();
         var rounds = settings.repeat;
         if (settings.soundMode === 'both') {
           for (var i = 0; i < rounds; i++) {
-            if (token !== playSeq) return;
+            if (myEpoch !== queueEpoch) return;
             playChime();
             await sleep(FOLLOW_DELAY);
-            if (token !== playSeq) return;
-            await speak(phraseFor(num));
-            if (token !== playSeq) return;
-            if (i < rounds - 1) await sleep(420);
+            if (myEpoch !== queueEpoch) return;
+            await speak(speechTextFor(num));
+            if (myEpoch !== queueEpoch) return;
+            if (i < rounds - 1) {
+              await sleep(ROUND_GAP);
+              if (myEpoch !== queueEpoch) return;
+            }
           }
         } else {
           for (var j = 0; j < rounds; j++) {
-            if (token !== playSeq) return;
+            if (myEpoch !== queueEpoch) return;
             playChime();
-            if (j < rounds - 1) await sleep(900);
+            if (j < rounds - 1) {
+              await sleep(BELL_GAP);
+              if (myEpoch !== queueEpoch) return;
+            }
           }
+          await sleep(CHIME_TAIL);
+        }
+      }
+
+      async function runQueue() {
+        if (queueRunning) return;
+        queueRunning = true;
+        var myEpoch = queueEpoch;
+        while (myEpoch === queueEpoch) {
+          if (!playQueue.length) break;
+          var num = playQueue.shift();
+          playingNow = num;
+          renderPlayStatus();
+          await playOneCall(num, myEpoch);
+          if (myEpoch !== queueEpoch) return;
+          playingNow = null;
+          renderPlayStatus();
+          if (playQueue.length) {
+            await sleep(QUEUE_GAP);
+            if (myEpoch !== queueEpoch) return;
+          }
+        }
+        if (myEpoch === queueEpoch) {
+          queueRunning = false;
+          playingNow = null;
+          renderPlayStatus();
         }
       }
 
@@ -1324,8 +1610,7 @@
         renderKeypad();
         pulseCurrent();
         ensureAudio();
-        playCall(num);
-        if (opts && opts.toast) showToast(opts.toast);
+        enqueueCall(num, opts);
       }
 
       function callNext() {
@@ -1341,7 +1626,7 @@
         if (state.last === null) return;
         ensureAudio();
         pulseCurrent();
-        playCall(state.last);
+        enqueueCall(state.last);
       }
 
       function resetToday() {
@@ -1354,7 +1639,7 @@
         storeRemove(KEYS.last);
         storeRemove(KEYS.called);
         storeRemove(KEYS.recent);
-        stopSound();
+        clearPlayQueue();
         renderHero();
         renderQuick();
         renderKeypad();
@@ -1385,7 +1670,7 @@
           var html = '';
           for (var i = 0; i < state.recent.length; i++) {
             var n = state.recent[i];
-            html += '<button type="button" class="chip' + (n === state.last ? ' current' : '') + '" data-recent="' + n + '" aria-label="' + n + '번 다시 호출">' + n + '</button>';
+            html += '<button type="button" class="chip recent-chip' + (n === state.last ? ' current' : '') + '" data-recent="' + n + '" aria-label="' + n + '번 다시 호출">' + n + '</button>';
           }
           elRecent.innerHTML = html;
         }
@@ -1440,6 +1725,20 @@
         elRateInput.style.setProperty('--p', pct + '%');
         elRateVal.textContent = formatRate(settings.rate);
       }
+      function toneNameForPitch(p) {
+        for (var k in TONE_PRESETS) {
+          if (Object.prototype.hasOwnProperty.call(TONE_PRESETS, k) && Math.abs(TONE_PRESETS[k] - p) < 0.0001) return k;
+        }
+        return '';
+      }
+      function syncPitchSlider() {
+        var min = 0.85, max = 1.2;
+        var pct = ((settings.pitch - min) / (max - min)) * 100;
+        elPitchInput.value = String(settings.pitch);
+        elPitchInput.style.setProperty('--p', pct + '%');
+        if (elPitchVal) elPitchVal.textContent = settings.pitch.toFixed(2);
+        setPressed('[data-tone]', 'data-tone', toneNameForPitch(settings.pitch));
+      }
       function syncVolSlider() {
         var pct = Math.round(settings.volume * 100);
         elVolSlider.value = String(pct);
@@ -1489,6 +1788,8 @@
         setPressed('[data-sound]', 'data-sound', settings.soundMode);
         setPressed('[data-repeat]', 'data-repeat', settings.repeat);
         syncRateSlider();
+        syncPitchSlider();
+        renderVoiceOptions();
         elStartInput.value = String(settings.startNumber);
         setPressed('[data-startpreset]', 'data-startpreset', settings.startNumber);
         updateStartHelp();
@@ -1586,7 +1887,7 @@
       function runSoundTest() {
         var n = state.last !== null ? state.last : settings.startNumber;
         ensureAudio();
-        playCall(n);
+        enqueueCall(n);
         showToast('소리 테스트 · ' + n + '번 멘트를 ' + Math.round(settings.volume * 100) + '%로 재생해요');
       }
       $('btnVolTest').addEventListener('click', runSoundTest);
@@ -1653,6 +1954,37 @@
         elRateVal.textContent = formatRate(settings.rate);
       });
 
+      elPitchInput.addEventListener('input', function () {
+        var p = parseFloat(elPitchInput.value);
+        if (!isFinite(p)) return;
+        settings.pitch = Math.round(Math.min(1.2, Math.max(0.85, p)) * 100) / 100;
+        storeSet(KEYS.pitch, settings.pitch);
+        var pct = ((settings.pitch - 0.85) / (1.2 - 0.85)) * 100;
+        elPitchInput.style.setProperty('--p', pct + '%');
+        elPitchVal.textContent = settings.pitch.toFixed(2);
+        setPressed('[data-tone]', 'data-tone', toneNameForPitch(settings.pitch));
+      });
+
+      var toneBtns = document.querySelectorAll('[data-tone]');
+      for (var ti = 0; ti < toneBtns.length; ti++) {
+        (function (btn) {
+          btn.addEventListener('click', function () {
+            var key = btn.getAttribute('data-tone');
+            if (!Object.prototype.hasOwnProperty.call(TONE_PRESETS, key)) return;
+            settings.pitch = TONE_PRESETS[key];
+            storeSet(KEYS.pitch, settings.pitch);
+            syncPitchSlider();
+          });
+        })(toneBtns[ti]);
+      }
+
+      elVoiceSelect.addEventListener('change', function () {
+        var val = elVoiceSelect.value;
+        settings.voiceURI = (val && val !== 'auto') ? val : '';
+        storeSet(KEYS.voice, settings.voiceURI);
+        refreshVoices();
+      });
+
       var startPresets = document.querySelectorAll('[data-startpreset]');
       for (var xi = 0; xi < startPresets.length; xi++) {
         (function (btn) {
@@ -1709,6 +2041,14 @@
       }
 
       /* ---------- init ---------- */
+      window.PickupCaller = {
+        numberToSinoKorean: numberToSinoKorean,
+        localizeNumbersForSpeech: localizeNumbersForSpeech,
+        speechTextFor: speechTextFor,
+        phraseFor: phraseFor,
+        voiceScore: voiceScore,
+        koVoices: koVoices
+      };
       syncVolSlider();
       elVolSlider.style.setProperty('--p', Math.round(settings.volume * 100) + '%');
       renderHero();
