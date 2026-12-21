@@ -1581,6 +1581,53 @@
         keys.push('g_menu', 'g_pickup');
         return keys;
       }
+      // Audio sprite: voice clips packed into one MP3 per voice (mini-app folder limit is 80 files)
+      var AI_SPRITE = {
+        female: { sr: 24000, url: 'audio/sprite_female.mp3', clips: { d1:[480,7200],d2:[8880,9000],d3:[19080,8400],d4:[28680,7560],d5:[37440,6120],d6:[44760,5400],d7:[51360,9000],d8:[61560,6839],d9:[69599,5280],t1:[76079,5760],t2:[83039,9000],t3:[93239,11280],t4:[105719,11160],t5:[118079,9240],t6:[128519,10920],t7:[140639,12120],t8:[153959,11759],t9:[166918,6840],h1:[174958,7320],h2:[183478,10560],h3:[195238,11760],h4:[208198,11639],h5:[221037,8880],h6:[231117,11160],h7:[243477,11280],h8:[255957,10440],h9:[267597,7920],k1:[276717,9120],k2:[287037,13681],k3:[301918,15600],k4:[318718,14280],k5:[334198,12720],k6:[348118,13440],k7:[362758,13920],k8:[377878,12720],k9:[391798,9480],bd1:[402478,12000],bd2:[415678,9360],bd3:[426238,12600],bd4:[440038,12840],bd5:[454078,8520],bd6:[463798,12000],bd7:[476998,10920],bd8:[489118,11160],bd9:[501478,9120],bt1:[511798,13560],bt2:[526558,15720],bt3:[543478,18360],bt4:[563038,17280],bt5:[581518,14400],bt6:[597118,14880],bt7:[613198,16440],bt8:[630838,14520],bt9:[646558,14640],bh1:[662398,11641],bh2:[675239,14160],bh3:[690599,17400],bh4:[709199,17280],bh5:[727679,13800],bh6:[742679,15960],bh7:[759839,16440],bh8:[777479,15120],bh9:[793799,13919],bk1:[808918,10319],bk2:[820437,13440],bk3:[835077,16799],bk4:[853076,14999],bk5:[869275,13319],bk6:[883794,13560],bk7:[898554,14760],bk8:[914514,14160],bk9:[929874,12240],g_menu:[943314,39120],g_pickup:[983634,48719],tail_menu:[1033553,62279],tail_pickup:[1097032,52368] } },
+        male: { sr: 24000, url: 'audio/sprite_male.mp3', clips: { d1:[480,7799],d2:[9479,7440],d3:[18119,8879],d4:[28198,8880],d5:[38278,6600],d6:[46078,5400],d7:[52678,7920],d8:[61798,7320],d9:[70318,5399],t1:[76917,6961],t2:[85078,11160],t3:[97438,13559],t4:[112197,14400],t5:[127797,10200],t6:[139197,11640],t7:[152037,13080],t8:[166317,12719],t9:[180236,6840],h1:[188276,5640],h2:[195116,8520],h3:[204836,11640],h4:[217676,10680],h5:[229556,8760],h6:[239516,12360],h7:[253076,11880],h8:[266156,11519],h9:[278875,6600],k1:[286675,10679],k2:[298554,11880],k3:[311634,14640],k4:[327474,13200],k5:[341874,11280],k6:[354354,14160],k7:[369714,14040],k8:[384954,13680],k9:[399834,9959],bd1:[410993,13800],bd2:[425993,12600],bd3:[439793,14760],bd4:[455753,15000],bd5:[471953,10320],bd6:[483473,14160],bd7:[498833,14040],bd8:[514073,13080],bd9:[528353,9000],bt1:[538553,11520],bt2:[551273,15120],bt3:[567593,14760],bt4:[583553,15601],bt5:[600354,13441],bt6:[614995,13681],bt7:[629876,15120],bt8:[646196,13680],bt9:[661076,11641],bh1:[673917,10560],bh2:[685677,15000],bh3:[701877,15481],bh4:[718558,16680],bh5:[736438,13320],bh6:[750958,15240],bh7:[767398,15479],bh8:[784077,15839],bh9:[801116,12119],bk1:[814435,12000],bk2:[827635,15359],bk3:[844194,15239],bk4:[860633,15600],bk5:[877433,15359],bk6:[893992,15120],bk7:[910312,14640],bk8:[926152,14160],bk9:[941512,12960],g_menu:[955672,41760],g_pickup:[998632,51360],tail_menu:[1051192,43488],tail_pickup:[1095880,59447] } }
+      };
+      var aiSpriteBuf = {};      // dir → AudioBuffer | null
+      var aiSpritePending = {};
+
+      function aiSpriteUrls(dir) {
+        var cfg = AI_SPRITE[dir];
+        var urls = [];
+        if (!cfg) return urls;
+        try { urls.push(new URL(cfg.url, location.href).href); } catch (err) {}
+        var alt = AI_GITHUB_BASE + cfg.url.replace(/^audio\//, '');
+        if (urls.indexOf(alt) === -1) urls.push(alt);
+        return urls;
+      }
+      function loadAiSprite(dir) {
+        if (!AI_SPRITE[dir]) return Promise.resolve(null);
+        if (Object.prototype.hasOwnProperty.call(aiSpriteBuf, dir)) return Promise.resolve(aiSpriteBuf[dir]);
+        if (aiSpritePending[dir]) return aiSpritePending[dir];
+        var ctx = ensureAudio();
+        if (!ctx) { aiSpriteBuf[dir] = null; return Promise.resolve(null); }
+        var urls = aiSpriteUrls(dir);
+        var i = 0;
+        function next() {
+          if (i >= urls.length) { aiSpriteBuf[dir] = null; delete aiSpritePending[dir]; refreshAiStatus(); return null; }
+          var url = urls[i++];
+          return fetch(url).then(function (res) {
+            if (!res || !res.ok) return next();
+            return res.arrayBuffer().then(function (ab) { return decodeAudioClip(ctx, ab); }).then(function (buf) {
+              if (buf) { aiSpriteBuf[dir] = buf; delete aiSpritePending[dir]; refreshAiStatus(); return buf; }
+              return next();
+            });
+          }).catch(function () { return next(); });
+        }
+        aiSpritePending[dir] = Promise.resolve(next());
+        return aiSpritePending[dir];
+      }
+      function spriteClip(dir, key) {
+        var cfg = AI_SPRITE[dir];
+        var buf = aiSpriteBuf[dir];
+        if (!cfg || !buf) return null;
+        var span = cfg.clips[key];
+        if (!span) return null;
+        return { buf: buf, offset: span[0] / cfg.sr, dur: span[1] / cfg.sr };
+      }
       function aiAudioUrls(dir, key) {
         var file = 'audio/' + dir + '/' + key + '.mp3';
         var urls = [];
@@ -1597,43 +1644,61 @@
           } catch (err) { resolve(null); }
         });
       }
+      function loadAiClipFile(dir, key) {
+        var id = dir + '/' + key;
+        var ctx = ensureAudio();
+        if (!ctx) { aiClipCache[id] = null; return Promise.resolve(null); }
+        var urls = aiAudioUrls(dir, key);
+        var i = 0;
+        function next() {
+          if (i >= urls.length) { aiClipCache[id] = null; refreshAiStatus(); return null; }
+          var url = urls[i++];
+          return fetch(url).then(function (res) {
+            if (!res || !res.ok) return next();
+            return res.arrayBuffer().then(function (ab) { return decodeAudioClip(ctx, ab); }).then(function (buf) {
+              if (buf) { aiClipCache[id] = { buf: buf, offset: 0, dur: buf.duration }; refreshAiStatus(); return aiClipCache[id]; }
+              return next();
+            });
+          }).catch(function () { return next(); });
+        }
+        return Promise.resolve(next());
+      }
       function loadAiClip(dir, key) {
         var id = dir + '/' + key;
         if (Object.prototype.hasOwnProperty.call(aiClipCache, id)) return Promise.resolve(aiClipCache[id]);
         if (aiClipPending[id]) return aiClipPending[id];
-        var p = (function () {
-          var ctx = ensureAudio();
-          if (!ctx) { aiClipCache[id] = null; return Promise.resolve(null); }
-          var urls = aiAudioUrls(dir, key);
-          var i = 0;
-          function next() {
-            if (i >= urls.length) { aiClipCache[id] = null; delete aiClipPending[id]; refreshAiStatus(); return null; }
-            var url = urls[i++];
-            return fetch(url).then(function (res) {
-              if (!res || !res.ok) return next();
-              return res.arrayBuffer().then(function (ab) { return decodeAudioClip(ctx, ab); }).then(function (buf) {
-                if (buf) { aiClipCache[id] = buf; delete aiClipPending[id]; refreshAiStatus(); return buf; }
-                return next();
-              });
-            }).catch(function () { return next(); });
-          }
-          return Promise.resolve(next());
-        })();
+        var p = loadAiSprite(dir).then(function () {
+          var sc = spriteClip(dir, key);
+          if (sc) { aiClipCache[id] = sc; return sc; }
+          return loadAiClipFile(dir, key);
+        });
         aiClipPending[id] = p;
+        p.then(function () { delete aiClipPending[id]; });
         return p;
       }
       function preloadAiVoice(engine) {
         var cfg = AI_VOICES[engine];
         if (!cfg || aiPreloadStarted[cfg.dir]) return;
         aiPreloadStarted[cfg.dir] = true;
-        var keys = aiAllClipKeys();
-        var i = 0;
-        function worker() {
-          if (i >= keys.length) { refreshAiStatus(); return; }
-          var k = keys[i++];
-          loadAiClip(cfg.dir, k).then(function () { setTimeout(worker, 8); });
-        }
-        for (var w = 0; w < 4; w++) worker();
+        loadAiSprite(cfg.dir).then(function (sprite) {
+          if (sprite) {
+            var keys = Object.keys(AI_SPRITE[cfg.dir].clips);
+            for (var i = 0; i < keys.length; i++) {
+              var c = spriteClip(cfg.dir, keys[i]);
+              if (c) aiClipCache[cfg.dir + '/' + keys[i]] = c;
+            }
+            refreshAiStatus();
+            return;
+          }
+          var all = aiAllClipKeys();
+          var j = 0;
+          function worker() {
+            if (j >= all.length) { refreshAiStatus(); return; }
+            var k = all[j++];
+            loadAiClip(cfg.dir, k).then(function () { setTimeout(worker, 8); });
+          }
+          for (var w = 0; w < 4; w++) worker();
+        });
       }
       function aiClipStats(dir) {
         var keys = aiAllClipKeys();
@@ -1702,12 +1767,13 @@
         var cursor = ctx.currentTime + Math.max(0.02, leadSec || 0.02);
         var lastSrc = null;
         for (var n = 0; n < buffers.length; n++) {
+          var clip = buffers[n];
           var src = ctx.createBufferSource();
-          src.buffer = buffers[n];
+          src.buffer = clip.buf;
           src.playbackRate.value = rate;
           src.connect(masterGain);
-          src.start(cursor);
-          cursor += buffers[n].duration / rate + AI_CLIP_GAP;
+          src.start(cursor, clip.offset, clip.dur);
+          cursor += clip.dur / rate + AI_CLIP_GAP;
           activeSources.push(src);
           lastSrc = src;
         }
