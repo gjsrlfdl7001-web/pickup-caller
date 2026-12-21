@@ -846,6 +846,10 @@
     }
     .reset-btn:active { transform: scale(.98); }
     .reset-btn.armed { background: #C81E1E; color: #FFFFFF; }
+    .field.is-disabled { opacity: .45; }
+    .field.is-disabled .rate-range,
+    .field.is-disabled .preset-btn,
+    .field.is-disabled .select-input { pointer-events: none; }
 
     /* ---------- Toast ---------- */
     .toast {
@@ -1031,16 +1035,35 @@
       </div>
 
       <div class="field">
-        <div class="field-title"><span>음성(목소리)</span><span class="field-value" id="voiceCountVal"></span></div>
+        <div class="field-title"><span>음성</span><span class="field-value" id="voiceCountVal"></span></div>
+        <div class="opt-list" role="radiogroup" aria-label="음성 선택">
+          <button type="button" class="opt" role="radio" aria-checked="true" data-engine="ai_female">
+            <span class="dot"></span>
+            <span><span>AI 성우 · 밝은 여성</span><span class="opt-note">추천 · 밝고 또렷한 한국어 여성 보이스</span></span>
+          </button>
+          <button type="button" class="opt" role="radio" aria-checked="false" data-engine="ai_male">
+            <span class="dot"></span>
+            <span><span>AI 성우 · 친근한 남성</span><span class="opt-note">젊고 편안한 한국어 남성 보이스</span></span>
+          </button>
+          <button type="button" class="opt" role="radio" aria-checked="false" data-engine="device">
+            <span class="dot"></span>
+            <span><span>기기 기본 음성</span><span class="opt-note">이 기기에 설치된 한국어 TTS</span></span>
+          </button>
+        </div>
+        <p class="field-help" id="voiceHelp">AI 성우는 사람 목소리로 녹음한 음성팩을 이어 붙여 재생해요. 음성 파일을 불러오지 못하면 기기 음성으로 자동으로 대신 안내해요.</p>
+      </div>
+
+      <div class="field" id="deviceVoiceField">
+        <div class="field-title"><span>기기 음성 목소리</span></div>
         <div class="select-wrap">
           <select id="voiceSelect" class="select-input" aria-label="한국어 음성 선택">
             <option value="auto">자동 추천</option>
           </select>
         </div>
-        <p class="field-help" id="voiceHelp">기기에서 제공하는 한국어 음성 중 가장 자연스러운 목소리를 자동으로 골라요. 다른 목소리를 고르면 바로 그 음성으로 안내해요.</p>
+        <p class="field-help" id="voiceHelpDevice">‘기기 기본 음성’을 골랐을 때 쓰는 목소리예요. AI 성우를 못 불러올 때의 백업으로도 쓰여요.</p>
       </div>
 
-      <div class="field">
+      <div class="field" id="pitchField">
         <div class="field-title"><span>음성 높낮이(피치)</span><span class="field-value" id="pitchVal">1.03</span></div>
         <input id="pitchInput" class="rate-range" type="range" min="0.85" max="1.2" step="0.01" value="1.03" aria-label="음성 높낮이" />
         <div class="rate-scale"><span>0.85 낮게</span><span>1.2 높게</span></div>
@@ -1049,6 +1072,7 @@
           <button type="button" class="preset-btn" data-tone="bright" aria-pressed="false">밝게</button>
           <button type="button" class="preset-btn" data-tone="calm" aria-pressed="false">차분하게</button>
         </div>
+        <p class="field-help" id="pitchHelp" hidden>AI 성우는 녹음된 톤 그대로 재생돼요. 높낮이 조절은 ‘기기 기본 음성’에서 쓸 수 있어요.</p>
       </div>
 
       <div class="field">
@@ -1106,6 +1130,7 @@
         rate: 'pickup.rate',
         volume: 'pickup.volume',
         voice: 'pickup.voice',
+        voiceEngine: 'pickup.voiceEngine',
         pitch: 'pickup.pitch'
       };
       var PHRASES = {
@@ -1208,6 +1233,7 @@
           return Math.min(100, Math.max(0, v)) / 100;
         })(),
         voiceURI: storeGet(KEYS.voice) || '',
+        voiceEngine: (function () { var v = storeGet(KEYS.voiceEngine); return (v === 'ai_male' || v === 'device') ? v : 'ai_female'; })(),
         pitch: (function () {
           var p = parseFloat(storeGet(KEYS.pitch));
           if (!isFinite(p)) return DEFAULT_PITCH;
@@ -1237,6 +1263,9 @@
       var elRateVal = $('rateVal');
       var elPitchInput = $('pitchInput');
       var elPitchVal = $('pitchVal');
+      var elPitchField = $('pitchField');
+      var elPitchHelp = $('pitchHelp');
+      var elDeviceVoiceField = $('deviceVoiceField');
       var elVoiceSelect = $('voiceSelect');
       var elVoiceCount = $('voiceCountVal');
       var elPlayStatus = $('playStatus');
@@ -1357,6 +1386,7 @@
           try { activeOsc[i].disconnect(); } catch (e) {}
         }
         activeOsc = [];
+        stopActiveSources();
         if ('speechSynthesis' in window) {
           try { window.speechSynthesis.cancel(); } catch (e) {}
         }
@@ -1432,6 +1462,25 @@
         elVoiceSelect.value = (saved && found) ? saved : 'auto';
         elVoiceSelect.disabled = !list.length;
         if (elVoiceCount) elVoiceCount.textContent = list.length ? ('한국어 음성 ' + list.length + '개') : '한국어 음성 없음';
+        syncEngineUI();
+      }
+      function syncEngineUI() {
+        setPressed('[data-engine]', 'data-engine', settings.voiceEngine);
+        var isAi = aiEngineActive();
+        if (elPitchField) elPitchField.classList.toggle('is-disabled', isAi);
+        if (elPitchInput) elPitchInput.disabled = isAi;
+        if (elPitchHelp) elPitchHelp.hidden = !isAi;
+        var tones = document.querySelectorAll('[data-tone]');
+        for (var i = 0; i < tones.length; i++) tones[i].disabled = isAi;
+        if (elDeviceVoiceField) elDeviceVoiceField.classList.toggle('is-disabled', isAi);
+        if (elVoiceSelect) elVoiceSelect.disabled = isAi || !koVoices().length;
+        if (elVoiceCount) {
+          if (isAi) elVoiceCount.textContent = AI_VOICES[settings.voiceEngine].shortName;
+          else {
+            var list = koVoices();
+            elVoiceCount.textContent = list.length ? ('한국어 음성 ' + list.length + '개') : '한국어 음성 없음';
+          }
+        }
       }
       function refreshVoices() {
         renderVoiceOptions();
@@ -1443,6 +1492,15 @@
         return ('speechSynthesis' in window) && (typeof window.SpeechSynthesisUtterance !== 'undefined');
       }
       function voiceStatusText() {
+        if (aiEngineActive()) {
+          var cfg = AI_VOICES[settings.voiceEngine];
+          var AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return '이 브라우저는 AI 성우를 재생하지 못해 ‘기기 기본 음성’으로 대신 안내해요.';
+          var st = aiClipStats(cfg.dir);
+          if (st.loaded > 0) return cfg.label + ' 사용 가능 · 음성팩 ' + st.loaded + '개 준비됨';
+          if (st.failed > 0) return cfg.label + ' 파일을 못 불러와 기기 음성으로 대신 안내해요.';
+          return cfg.label + ' 음성팩 준비 중…';
+        }
         if (!voiceSupported()) {
           return '이 브라우저는 음성 합성을 지원하지 않아요. 차임벨은 정상 재생돼요.';
         }
@@ -1481,6 +1539,194 @@
             synth.speak(u);
           } catch (e) { done(); }
         });
+      }
+
+      /* ---------- audio: AI voice pack (Web Audio) ---------- */
+      var AI_VOICES = {
+        ai_female: { label: 'AI 성우 · 밝은 여성', shortName: '밝은 여성', dir: 'female' },
+        ai_male: { label: 'AI 성우 · 친근한 남성', shortName: '친근한 남성', dir: 'male' }
+      };
+      var AI_PLACE = ['d', 't', 'h', 'k'];
+      var AI_GITHUB_BASE = 'https://gjsrlfdl7001-web.github.io/pickup-caller/audio/';
+      var AI_CHIME_LEAD = 1.3;
+      var AI_CLIP_GAP = 0.018;
+      var aiClipCache = {};      // 'female/d1' → AudioBuffer | null
+      var aiClipPending = {};
+      var aiPreloadStarted = {};
+      var activeSources = [];
+      var aiWaiters = [];
+
+      function aiEngineActive() {
+        return (settings.voiceEngine === 'ai_female' || settings.voiceEngine === 'ai_male');
+      }
+      function aiNumberTokens(num) {
+        var str = String(num);
+        var out = [];
+        for (var i = 0; i < str.length; i++) {
+          var d = parseInt(str.charAt(i), 10);
+          var place = str.length - 1 - i;
+          if (d === 0) continue;
+          out.push(AI_PLACE[place] + d);
+        }
+        return out;
+      }
+      function aiAllClipKeys() {
+        var keys = [];
+        for (var p = 0; p < AI_PLACE.length; p++) {
+          for (var d = 1; d <= 9; d++) keys.push(AI_PLACE[p] + d);
+        }
+        for (var q = 0; q < AI_PLACE.length; q++) {
+          for (var e = 1; e <= 9; e++) keys.push('b' + AI_PLACE[q] + e);
+        }
+        keys.push('g_menu', 'g_pickup');
+        return keys;
+      }
+      function aiAudioUrls(dir, key) {
+        var file = 'audio/' + dir + '/' + key + '.mp3';
+        var urls = [];
+        try { urls.push(new URL(file, location.href).href); } catch (err) {}
+        var alt = AI_GITHUB_BASE + dir + '/' + key + '.mp3';
+        if (urls.indexOf(alt) === -1) urls.push(alt);
+        return urls;
+      }
+      function decodeAudioClip(ctx, buf) {
+        return new Promise(function (resolve) {
+          try {
+            var pr = ctx.decodeAudioData(buf, function (b) { resolve(b || null); }, function () { resolve(null); });
+            if (pr && typeof pr.then === 'function') pr.then(function (b) { resolve(b || null); }, function () { resolve(null); });
+          } catch (err) { resolve(null); }
+        });
+      }
+      function loadAiClip(dir, key) {
+        var id = dir + '/' + key;
+        if (Object.prototype.hasOwnProperty.call(aiClipCache, id)) return Promise.resolve(aiClipCache[id]);
+        if (aiClipPending[id]) return aiClipPending[id];
+        var p = (function () {
+          var ctx = ensureAudio();
+          if (!ctx) { aiClipCache[id] = null; return Promise.resolve(null); }
+          var urls = aiAudioUrls(dir, key);
+          var i = 0;
+          function next() {
+            if (i >= urls.length) { aiClipCache[id] = null; delete aiClipPending[id]; refreshAiStatus(); return null; }
+            var url = urls[i++];
+            return fetch(url).then(function (res) {
+              if (!res || !res.ok) return next();
+              return res.arrayBuffer().then(function (ab) { return decodeAudioClip(ctx, ab); }).then(function (buf) {
+                if (buf) { aiClipCache[id] = buf; delete aiClipPending[id]; refreshAiStatus(); return buf; }
+                return next();
+              });
+            }).catch(function () { return next(); });
+          }
+          return Promise.resolve(next());
+        })();
+        aiClipPending[id] = p;
+        return p;
+      }
+      function preloadAiVoice(engine) {
+        var cfg = AI_VOICES[engine];
+        if (!cfg || aiPreloadStarted[cfg.dir]) return;
+        aiPreloadStarted[cfg.dir] = true;
+        var keys = aiAllClipKeys();
+        var i = 0;
+        (function next() {
+          if (i >= keys.length) { refreshAiStatus(); return; }
+          var k = keys[i++];
+          loadAiClip(cfg.dir, k).then(function () { setTimeout(next, 16); });
+        })();
+      }
+      function aiClipStats(dir) {
+        var keys = aiAllClipKeys();
+        var loaded = 0, failed = 0;
+        for (var i = 0; i < keys.length; i++) {
+          var id = dir + '/' + keys[i];
+          if (!Object.prototype.hasOwnProperty.call(aiClipCache, id)) continue;
+          if (aiClipCache[id]) loaded++; else failed++;
+        }
+        return { total: keys.length, loaded: loaded, failed: failed };
+      }
+      function refreshAiStatus() {
+        if (elVoiceStatus) elVoiceStatus.textContent = voiceStatusText();
+      }
+      function cancelAiWaiters() {
+        var list = aiWaiters.slice();
+        aiWaiters = [];
+        for (var i = 0; i < list.length; i++) { try { list[i](); } catch (e) {} }
+      }
+      function stopActiveSources() {
+        for (var i = 0; i < activeSources.length; i++) {
+          try { activeSources[i].onended = null; } catch (e) {}
+          try { activeSources[i].stop(); } catch (e) {}
+          try { activeSources[i].disconnect(); } catch (e) {}
+        }
+        activeSources = [];
+        cancelAiWaiters();
+      }
+      async function preloadAiForNumber(num) {
+        var cfg = AI_VOICES[settings.voiceEngine];
+        if (!cfg) return;
+        var tokens = aiNumberTokens(num);
+        if (!tokens.length) return;
+        var keys = tokens.slice(0, tokens.length - 1);
+        keys.push('b' + tokens[tokens.length - 1]);
+        keys.push('g_menu', 'g_pickup');
+        await Promise.all(keys.map(function (key) { return loadAiClip(cfg.dir, key); }));
+      }
+      function aiKeysFor(num, mode) {
+        var tokens = aiNumberTokens(num);
+        if (!tokens.length) return null;
+        return {
+          primary: tokens.slice(0, tokens.length - 1).concat(['b' + tokens[tokens.length - 1], 'g_' + mode]),
+          fallback: tokens.concat(['tail_' + mode])
+        };
+      }
+      async function playAiCall(num, myEpoch, leadSec) {
+        if (settings.phraseMode === 'custom') return false;
+        var cfg = AI_VOICES[settings.voiceEngine];
+        if (!cfg) return false;
+        var ctx = ensureAudio();
+        if (!ctx || !masterGain) return false;
+        var mode = settings.phraseMode === 'pickup' ? 'pickup' : 'menu';
+        var plan = aiKeysFor(num, mode);
+        if (!plan) return false;
+        var buffers = await Promise.all(plan.primary.map(function (key) { return loadAiClip(cfg.dir, key); }));
+        if (myEpoch !== queueEpoch) return true;
+        var missing = false;
+        for (var i = 0; i < buffers.length; i++) { if (!buffers[i]) { missing = true; break; } }
+        if (missing) {
+          buffers = await Promise.all(plan.fallback.map(function (key) { return loadAiClip(cfg.dir, key); }));
+          if (myEpoch !== queueEpoch) return true;
+          for (var j = 0; j < buffers.length; j++) { if (!buffers[j]) return false; }
+        }
+        var rate = Math.max(0.85, Math.min(1.2, settings.rate));
+        var cursor = ctx.currentTime + Math.max(0.02, leadSec || 0.02);
+        var lastSrc = null;
+        for (var n = 0; n < buffers.length; n++) {
+          var src = ctx.createBufferSource();
+          src.buffer = buffers[n];
+          src.playbackRate.value = rate;
+          src.connect(masterGain);
+          src.start(cursor);
+          cursor += buffers[n].duration / rate + AI_CLIP_GAP;
+          activeSources.push(src);
+          lastSrc = src;
+        }
+        var endAt = cursor;
+        await new Promise(function (resolve) {
+          var settled = false;
+          var timer = null;
+          function finish() {
+            if (settled) return;
+            settled = true;
+            if (timer) clearTimeout(timer);
+            var idx = aiWaiters.indexOf(finish);
+            if (idx !== -1) aiWaiters.splice(idx, 1);
+            resolve();
+          }
+          timer = setTimeout(finish, Math.max(300, Math.ceil((endAt - ctx.currentTime) * 1000) + 150));
+          if (lastSrc) lastSrc.onended = finish;
+          aiWaiters.push(finish);
+        });
+        return true;
       }
 
       /* ---------- audio: sequential play queue ---------- */
@@ -1522,13 +1768,28 @@
       async function playOneCall(num, myEpoch) {
         ensureAudio();
         var rounds = settings.repeat;
+        var useAi = aiEngineActive() && settings.phraseMode !== 'custom';
+        if (useAi) {
+          await preloadAiForNumber(num);
+          if (myEpoch !== queueEpoch) return;
+        }
         if (settings.soundMode === 'both') {
           for (var i = 0; i < rounds; i++) {
             if (myEpoch !== queueEpoch) return;
             playChime();
-            await sleep(FOLLOW_DELAY);
-            if (myEpoch !== queueEpoch) return;
-            await speak(speechTextFor(num));
+            if (useAi) {
+              var okAi = await playAiCall(num, myEpoch, AI_CHIME_LEAD);
+              if (myEpoch !== queueEpoch) return;
+              if (!okAi) {
+                await sleep(FOLLOW_DELAY);
+                if (myEpoch !== queueEpoch) return;
+                await speak(speechTextFor(num));
+              }
+            } else {
+              await sleep(FOLLOW_DELAY);
+              if (myEpoch !== queueEpoch) return;
+              await speak(speechTextFor(num));
+            }
             if (myEpoch !== queueEpoch) return;
             if (i < rounds - 1) {
               await sleep(ROUND_GAP);
@@ -1755,7 +2016,7 @@
         var nodes = document.querySelectorAll(selector);
         for (var i = 0; i < nodes.length; i++) {
           var hit = nodes[i].getAttribute(attr) === String(value);
-          if (selector.indexOf('data-phrase') !== -1) nodes[i].setAttribute('aria-checked', hit ? 'true' : 'false');
+          if (selector.indexOf('data-phrase') !== -1 || selector.indexOf('data-engine') !== -1) nodes[i].setAttribute('aria-checked', hit ? 'true' : 'false');
           else nodes[i].setAttribute('aria-pressed', hit ? 'true' : 'false');
         }
       }
@@ -1790,6 +2051,7 @@
         syncRateSlider();
         syncPitchSlider();
         renderVoiceOptions();
+        syncEngineUI();
         elStartInput.value = String(settings.startNumber);
         setPressed('[data-startpreset]', 'data-startpreset', settings.startNumber);
         updateStartHelp();
@@ -1922,6 +2184,20 @@
         renderKeypad();
       });
 
+      var engineBtns = document.querySelectorAll('[data-engine]');
+      for (var gi = 0; gi < engineBtns.length; gi++) {
+        (function (btn) {
+          btn.addEventListener('click', function () {
+            var val = btn.getAttribute('data-engine');
+            settings.voiceEngine = (val === 'ai_male' || val === 'device') ? val : 'ai_female';
+            storeSet(KEYS.voiceEngine, settings.voiceEngine);
+            if (aiEngineActive()) preloadAiVoice(settings.voiceEngine);
+            syncSettingsUI();
+            refreshAiStatus();
+          });
+        })(engineBtns[gi]);
+      }
+
       var soundBtns = document.querySelectorAll('[data-sound]');
       for (var si = 0; si < soundBtns.length; si++) {
         (function (btn) {
@@ -2047,13 +2323,20 @@
         speechTextFor: speechTextFor,
         phraseFor: phraseFor,
         voiceScore: voiceScore,
-        koVoices: koVoices
+        koVoices: koVoices,
+        aiNumberTokens: aiNumberTokens,
+        aiKeysFor: aiKeysFor,
+        aiAllClipKeys: aiAllClipKeys,
+        aiClipStats: aiClipStats,
+        AI_VOICES: AI_VOICES
       };
       syncVolSlider();
       elVolSlider.style.setProperty('--p', Math.round(settings.volume * 100) + '%');
       renderHero();
       renderQuick();
       renderKeypad();
+      syncEngineUI();
+      if (aiEngineActive()) setTimeout(function () { preloadAiVoice(settings.voiceEngine); }, 300);
 
       // pick up a storage sync from another device while the page is open
       window.addEventListener('storage', function (e) {
