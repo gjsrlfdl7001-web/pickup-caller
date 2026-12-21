@@ -1104,7 +1104,11 @@
       </div>
 
       <div class="field" id="tossField">
-        <div class="field-title"><span>토스 POS 자동 호출 수신(첨단점)</span><span class="field-value" id="tossSwitchVal">꺼짐</span></div>
+        <div class="field-title"><span>토스 POS 자동 호출 수신</span><span class="field-value" id="tossSwitchVal">꺼짐</span></div>
+        <div class="seg" role="group" aria-label="매장 선택">
+          <button type="button" data-store="146552" aria-pressed="true">첨단점</button>
+          <button type="button" data-store="152984" aria-pressed="false">상무점</button>
+        </div>
         <div class="seg" role="group" aria-label="토스 POS 자동 호출 수신">
           <button type="button" data-toss="off" aria-pressed="true">끄기</button>
           <button type="button" data-toss="on" aria-pressed="false">켜기</button>
@@ -1113,7 +1117,7 @@
           <p class="toss-status" id="tossStatus" role="status" aria-live="polite" data-state="off">꺼짐 — 토스포스 호출을 자동으로 받지 않아요.</p>
           <button id="btnTossTest" class="test-btn" type="button" disabled>테스트 호출</button>
         </div>
-        <p class="field-help">켜 두면 토스포스 [현황] 화면에서 주문 카드의 [호출]을 누를 때마다 주문번호가 자동으로 호출돼요. 이 화면을 켜 둔 동안에만 동작해요.</p>
+        <p class="field-help">받을 매장(첨단점·상무점)을 고르고 켜 두면 그 매장 토스포스 [현황] 화면에서 주문 카드의 [호출]을 누를 때마다 주문번호가 자동으로 호출돼요. 매장마다 호출 번호는 따로 관리돼요. 이 화면을 켜 둔 동안에만 동작해요.</p>
       </div>
 
       <div class="field">
@@ -1174,8 +1178,30 @@
         voiceEngine: 'pickup.voiceEngine',
         pitch: 'pickup.pitch',
         tossAuto: 'pickup.tossAuto',
+        tossStore: 'pickup.tossStore',
         tossCursor: 'pickup.tossCursor'
       };
+      var TOSS_DEFAULT_MERCHANT = 146552;
+      var TOSS_STORES = [
+        { id: 146552, name: '첨단점' },
+        { id: 152984, name: '상무점' }
+      ];
+      function tossStoreInfo(id) {
+        for (var tsi = 0; tsi < TOSS_STORES.length; tsi++) if (TOSS_STORES[tsi].id === id) return TOSS_STORES[tsi];
+        return TOSS_STORES[0];
+      }
+      function tossValidStore(id) {
+        for (var tsv = 0; tsv < TOSS_STORES.length; tsv++) if (TOSS_STORES[tsv].id === id) return true;
+        return false;
+      }
+      // 매장마다 호출 커서를 따로 둔다 (첨단점은 기존 키 pickup.tossCursor 그대로 사용).
+      function tossCursorKey(id) { return id === TOSS_DEFAULT_MERCHANT ? KEYS.tossCursor : KEYS.tossCursor + '.' + id; }
+      function tossReadCursor(id) {
+        var v = storeGet(tossCursorKey(id));
+        if (v === null || v === '') return null;
+        var n = parseInt(v, 10);
+        return isFinite(n) && n >= 0 ? n : null;
+      }
       var PHRASES = {
         menu: function (n) { return n + '번 고객님, 메뉴 나왔습니다.'; },
         pickup: function (n) { return n + '번 고객님, 픽업대로 와 주세요.'; }
@@ -1282,7 +1308,11 @@
           if (!isFinite(p)) return DEFAULT_PITCH;
           return Math.round(Math.min(1.2, Math.max(0.85, p)) * 100) / 100;
         })(),
-        tossAuto: storeGet(KEYS.tossAuto) === '1'
+        tossAuto: storeGet(KEYS.tossAuto) === '1',
+        tossStore: (function () {
+          var s = storeInt(KEYS.tossStore, TOSS_DEFAULT_MERCHANT);
+          return tossValidStore(s) ? s : TOSS_DEFAULT_MERCHANT;
+        })()
       };
 
       /* ---------- dom ---------- */
@@ -2110,27 +2140,23 @@
         showToast('번호를 초기화했어요. 다음 번호는 ' + settings.startNumber + '번이에요.');
       }
 
-      /* ---------- Toss POS 자동 호출 수신 (첨단점) ---------- */
+      /* ---------- Toss POS 자동 호출 수신 (첨단점 / 상무점) ---------- */
       // 토스플레이스 웹훅(order.call.created.v1) → Cloudflare 중계 서버 → 이 화면이 2초마다 새 호출을 받아 callNumber()로 울린다.
+      // 중계 서버는 merchantId별 독립 호출 큐를 두므로, 고른 매장의 큐만 받는다.
       var TOSS_RELAY_BASE = 'https://ocn-pickup-relay.gjsrlfdl7001.workers.dev';
-      var TOSS_MERCHANT_ID = 146552;
       var TOSS_POLL_MS = 2000;
       var TOSS_POLL_HIDDEN_MS = 15000;
       var TOSS_RETRY_MS = 6000;
       var TOSS_FRESH_MS = 120000;
       var toss = {
         on: settings.tossAuto === true,
+        merchantId: settings.tossStore,
         running: false,
         inflight: false,
         timer: null,
         connected: false,
         mode: null,
-        cursor: (function () {
-          var v = storeGet(KEYS.tossCursor);
-          if (v === null || v === '') return null;
-          var n = parseInt(v, 10);
-          return isFinite(n) && n >= 0 ? n : null;
-        })(),
+        cursor: tossReadCursor(settings.tossStore),
         lastError: ''
       };
 
@@ -2138,7 +2164,7 @@
         if (!elTossBadge) return;
         elTossBadge.hidden = state === 'off';
         elTossBadge.setAttribute('data-state', state);
-        elTossBadge.textContent = label || '토스 POS 자동 수신 중';
+        elTossBadge.textContent = label || ('토스 POS 자동 수신 중 · ' + tossStoreInfo(toss.merchantId).name);
       }
 
       function tossStatus(text, status) {
@@ -2148,10 +2174,11 @@
         }
         if (elTossSwitchVal) elTossSwitchVal.textContent = toss.on ? '켜짐' : '꺼짐';
         if (elBtnTossTest) elBtnTossTest.disabled = !toss.on;
+        var storeName = tossStoreInfo(toss.merchantId).name;
         if (!toss.on) tossSetBadge('off');
-        else if (status === 'on') tossSetBadge('on', '토스 POS 자동 수신 중');
-        else if (status === 'error') tossSetBadge('error', '토스 자동 수신 재연결 중');
-        else tossSetBadge('wait', '토스 자동 수신 연결 중');
+        else if (status === 'on') tossSetBadge('on', '토스 POS 자동 수신 중 · ' + storeName);
+        else if (status === 'error') tossSetBadge('error', '토스 자동 수신 재연결 중 · ' + storeName);
+        else tossSetBadge('wait', '토스 자동 수신 연결 중 · ' + storeName);
       }
 
       function tossDirectUrl(path) { return TOSS_RELAY_BASE + path; }
@@ -2216,21 +2243,23 @@
       }
 
       async function tossPollOnce() {
-        if (!toss.on || toss.inflight) return;
+        if (!toss.on) return;
+        if (toss.inflight) { tossSchedule(100); return; }
         toss.inflight = true;
         toss.timer = null;
+        var mid = toss.merchantId;
         try {
-          var query = '?merchantId=' + TOSS_MERCHANT_ID;
+          var query = '?merchantId=' + mid;
           if (toss.cursor !== null) query += '&after=' + encodeURIComponent(String(toss.cursor));
           var data = await tossFetch('/events' + query, { method: 'GET' }, 6000);
-          if (!toss.on) return;
+          if (!toss.on || toss.merchantId !== mid) return;
           var latest = typeof data.latest === 'number' ? data.latest : null;
           var evs = Array.isArray(data.events) ? data.events : [];
           var firstConnect = toss.cursor === null && !toss.connected;
           if (latest !== null && toss.cursor !== null && latest < toss.cursor) {
             // 중계 서버 저장소가 새로 시작된 경우 — 예전 커서가 새 번호를 가리지 않게 맞춘다.
             toss.cursor = latest;
-            storeSet(KEYS.tossCursor, latest);
+            storeSet(tossCursorKey(mid), latest);
           }
           if (firstConnect) {
             // 처음 켠 순간에는 지난 이벤트를 다시 울리지 않고 지금 위치부터 따라간다.
@@ -2238,29 +2267,31 @@
             for (var z = 0; z < evs.length; z++) {
               if (typeof evs[z].seq === 'number' && (startSeq === null || evs[z].seq > startSeq)) startSeq = evs[z].seq;
             }
-            if (startSeq !== null) { toss.cursor = startSeq; storeSet(KEYS.tossCursor, startSeq); }
+            if (startSeq !== null) { toss.cursor = startSeq; storeSet(tossCursorKey(mid), startSeq); }
           } else {
             var sorted = evs.slice().sort(function (a, b) { return (a.seq || 0) - (b.seq || 0); });
             for (var i = 0; i < sorted.length; i++) {
               var ev = sorted[i];
               if (!ev || typeof ev.seq !== 'number') continue;
+              if (ev.merchantId !== undefined && ev.merchantId !== null && Number(ev.merchantId) !== mid) continue;
               if (toss.cursor !== null && ev.seq <= toss.cursor) continue;
               toss.cursor = ev.seq;
-              storeSet(KEYS.tossCursor, ev.seq);
+              storeSet(tossCursorKey(mid), ev.seq);
               tossHandleEvent(ev);
             }
           }
           toss.connected = true;
           toss.lastError = '';
-          tossStatus(toss.mode === 'proxy' ? '연결됨 (미니앱 중계) · 새 호출을 기다리는 중' : '연결됨 · 토스포스 호출을 기다리는 중', 'on');
+          var storeName = tossStoreInfo(mid).name;
+          tossStatus(toss.mode === 'proxy' ? ('연결됨 (미니앱 중계) · ' + storeName + ' 새 호출을 기다리는 중') : ('연결됨 · ' + storeName + ' 토스포스 호출을 기다리는 중'), 'on');
         } catch (err) {
-          if (!toss.on) return;
+          if (!toss.on || toss.merchantId !== mid) return;
           toss.connected = false;
           toss.lastError = String((err && err.message) || err);
           tossStatus('연결 안 됨 — 자동으로 다시 시도할게요', 'error');
         } finally {
           toss.inflight = false;
-          if (toss.on) tossSchedule();
+          if (toss.on) tossSchedule(toss.merchantId !== mid ? 0 : undefined);
         }
       }
 
@@ -2288,6 +2319,21 @@
         if (on) tossStart(); else tossStop();
       }
 
+      function setTossStore(id) {
+        id = Number(id);
+        if (!tossValidStore(id) || toss.merchantId === id) return;
+        settings.tossStore = id;
+        storeSet(KEYS.tossStore, String(id));
+        setPressed('[data-store]', 'data-store', String(id));
+        toss.merchantId = id;
+        toss.cursor = tossReadCursor(id);
+        toss.connected = false;
+        toss.lastError = '';
+        if (toss.timer) { clearTimeout(toss.timer); toss.timer = null; }
+        if (toss.on) tossStart();
+        else tossStatus('꺼짐 — 토스포스 호출을 자동으로 받지 않아요.', 'off');
+      }
+
       async function tossTestCall() {
         if (!toss.on) return;
         var n = nextNumber();
@@ -2296,7 +2342,7 @@
           await tossFetch('/test-call', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ number: n, merchantId: TOSS_MERCHANT_ID })
+            body: JSON.stringify({ number: n, merchantId: toss.merchantId })
           }, 6000);
           showToast('테스트 호출 신호를 보냈어요 · ' + n + '번');
           if (toss.timer) { clearTimeout(toss.timer); toss.timer = null; }
@@ -2456,6 +2502,7 @@
         updateStartHelp();
         elVoiceStatus.textContent = voiceStatusText();
         setPressed('[data-toss]', 'data-toss', settings.tossAuto ? 'on' : 'off');
+        setPressed('[data-store]', 'data-store', String(toss.merchantId));
         disarmReset();
       }
 
@@ -2725,6 +2772,14 @@
         })(tossBtns[tbi]);
       }
       if (elBtnTossTest) elBtnTossTest.addEventListener('click', tossTestCall);
+      var tossStoreBtns = document.querySelectorAll('[data-store]');
+      for (var tsbi = 0; tsbi < tossStoreBtns.length; tsbi++) {
+        (function (btn) {
+          btn.addEventListener('click', function () {
+            setTossStore(parseInt(btn.getAttribute('data-store'), 10));
+          });
+        })(tossStoreBtns[tsbi]);
+      }
       document.addEventListener('visibilitychange', function () {
         if (!toss.on) return;
         tossSchedule(document.hidden ? TOSS_POLL_HIDDEN_MS : 200);
@@ -2743,8 +2798,16 @@
         aiAllClipKeys: aiAllClipKeys,
         aiClipStats: aiClipStats,
         AI_VOICES: AI_VOICES,
-        tossState: function () { return { on: toss.on, running: toss.running, connected: toss.connected, mode: toss.mode, cursor: toss.cursor, lastError: toss.lastError }; },
-        setTossAuto: setTossAuto
+        tossState: function () {
+          return {
+            on: toss.on, running: toss.running, connected: toss.connected, mode: toss.mode,
+            cursor: toss.cursor, lastError: toss.lastError,
+            merchantId: toss.merchantId, storeName: tossStoreInfo(toss.merchantId).name
+          };
+        },
+        setTossAuto: setTossAuto,
+        setTossStore: setTossStore,
+        tossStores: function () { return TOSS_STORES.slice(); }
       };
       syncVolSlider();
       elVolSlider.style.setProperty('--p', Math.round(settings.volume * 100) + '%');
@@ -2753,6 +2816,7 @@
       renderKeypad();
       syncEngineUI();
       setPressed('[data-toss]', 'data-toss', settings.tossAuto ? 'on' : 'off');
+      setPressed('[data-store]', 'data-store', String(toss.merchantId));
       if (settings.tossAuto) tossStart(); else tossStatus('꺼짐 — 토스포스 호출을 자동으로 받지 않아요.', 'off');
       if (aiEngineActive()) setTimeout(function () { preloadAiVoice(settings.voiceEngine); }, 300);
 
