@@ -1258,7 +1258,7 @@
           <p class="toss-status" id="passStatus" role="status" aria-live="polite" data-state="off">꺼짐 — 정액제 중복 주문 알람을 받지 않아요.</p>
           <button id="btnPassTest" class="test-btn" type="button" disabled>경고음 테스트</button>
         </div>
-        <p class="field-help">토스 정액제 주문에서 들어온 휴대폰 뒷자리를 오늘 영업시간(KST) 안에 비교해서, <b>같은 매장·같은 뒷자리로 다시 주문됐을 때만</b> 삐삐 경고음과 빨간 배너로 알려 줘요. 처음 들어온 번호는 기록만 하고 조용해요. 정액제 전용 매장(꿈IN방인테리어·24681) 주문을 `ocn-pass-api`에서 읽어 오며, 상무점 화면(?store=sangmu)은 기본 켜짐 · 첨단점 화면은 기본 꺼짐이에요. 서버가 준비되는 즉시 자동으로 연결돼요.</p>
+        <p class="field-help">정액제 중복 감시 대상은 <b>꿈IN방인테리어(매장 24681) 하나</b>예요. 별도 알람판 페이지 없이 이 화면 하나로 상무점 픽업 호출과 함께 동작해요. 토스 정액제 주문의 휴대폰 뒷자리를 오늘 영업시간(KST) 안에 비교해서, <b>같은 뒷자리로 다시 주문됐을 때만</b> 삐삐 경고음과 빨간 배너로 알려 주고 처음 온 번호는 무음이에요. 상무점 화면(?store=sangmu)은 기본 켜짐 · 첨단점 화면은 기본 꺼짐이고, 평소에는 작은 상태 배지(`정액제 중복 감시 중 · 24681`)만 보여요.</p>
       </div>
 
       <div class="field">
@@ -2609,15 +2609,14 @@
         }
         if (elPassSwitchVal) elPassSwitchVal.textContent = pass.on ? '켜짐' : '꺼짐';
         if (elBtnPassTest) elBtnPassTest.disabled = !pass.on;
-        var storeName = passStoreName();
         if (!pass.on) passSetBadge('off');
         else if (status === 'on') {
-          // 중복 경고 배지를 보여 주는 동안은 다음 폴링의 '수신 중'이 덮어쓰지 않는다.
-          if (!(pass.dupUntil && Date.now() < pass.dupUntil)) passSetBadge('on', '정액제 중복 알람 수신 중 · ' + storeName);
+          // 중복 경고 배지를 보여 주는 동안은 다음 폴링의 '감시 중'이 덮어쓰지 않는다.
+          if (!(pass.dupUntil && Date.now() < pass.dupUntil)) passSetBadge('on', '정액제 중복 감시 중 · ' + PASS_MERCHANT_ID);
         }
-        else if (status === 'error') passSetBadge('error', '정액제 알람 재연결 중 · ' + storeName);
-        else if (status === 'wait') passSetBadge('wait', '정액제 중복 알람 대기 · ' + storeName);
-        else passSetBadge('wait', '정액제 중복 알람 연결 중 · ' + storeName);
+        else if (status === 'error') passSetBadge('error', '정액제 감시 재연결 중 · ' + PASS_MERCHANT_ID);
+        else if (status === 'wait') passSetBadge('wait', '정액제 중복 감시 대기 · ' + PASS_MERCHANT_ID);
+        else passSetBadge('wait', '정액제 중복 감시 연결 중 · ' + PASS_MERCHANT_ID);
       }
 
       function passDirectUrl(path) { return PASS_API_BASE + path; }
@@ -2653,16 +2652,11 @@
         throw lastErr || new Error('pass_unreachable');
       }
 
-      // 정액제 중복 알림만 받는다.
-      // 정액제 전용 매장(꿈IN방인테리어 = 24681) 또는 이 호출기의 매장(상무점 152984 / 첨단점 146552)으로
-      // 들어온 알림을 받아 주고, 매장 이름에 상무점·첨단점이 있는 경우도 포함한다.
+      // 정액제 중복 감시 대상은 꿈IN방인테리어(24681) 단일 고정.
+      // (상무점 152984·첨단점 146552는 픽업 호출 전용이라 정액제 알림으로 잡지 않는다)
       function passAlertMatches(a) {
         if (!a) return false;
-        var mid = Number(a.merchantId);
-        if (isFinite(mid) && (mid === PASS_MERCHANT_ID || mid === toss.merchantId)) return true;
-        var myName = passStoreName();
-        if (a.store && String(a.store).indexOf(myName) !== -1) return true;
-        return false;
+        return Number(a.merchantId) === PASS_MERCHANT_ID;
       }
 
       function beepBeep() {
@@ -2724,17 +2718,17 @@
         pass.dupUntil = Date.now() + 6000;
         pass.dupToken = (pass.dupToken || 0) + 1;
         var dupTok = pass.dupToken;
-        passSetBadge('dup', '정액제 중복 알람 · ' + last4 + ' · 오늘 ' + countToday + '회째');
+        passSetBadge('dup', '정액제 중복! ' + last4 + ' · 오늘 ' + countToday + '회째');
         setTimeout(function () {
           if (pass.dupToken !== dupTok) return;
           pass.dupUntil = 0;
-          if (pass.on && pass.connected) passSetBadge('on', '정액제 중복 알람 수신 중 · ' + passStoreName());
+          if (pass.on && pass.connected) passSetBadge('on', '정액제 중복 감시 중 · ' + PASS_MERCHANT_ID);
         }, 6000);
       }
 
       function passTestAlarm() {
         ensureAudio();
-        showDupBanner('정액제 중복 주문 · 3047 · 오늘 2회째 (테스트)', '이전 주문 14:22 · 키오-042-3047 · ' + passStoreName(), true);
+        showDupBanner('정액제 중복 주문 · 3047 · 오늘 2회째 (테스트)', '이전 주문 14:22 · 키오-042-3047 · 꿈IN방인테리어(24681)', true);
         beepBeep();
         showToast('경고음 테스트 · 정액제 중복 알람');
       }
@@ -2790,7 +2784,7 @@
           pass.notReady = false;
           pass.lastError = '';
           var wlabel = (data.window && data.window.label) ? (' · 영업시간 ' + data.window.label) : '';
-          passStatus((pass.mode === 'proxy' ? '연결됨 (미니앱 중계) · ' : '연결됨 · ') + passStoreName() + ' 정액제 중복 주문을 기다리는 중' + wlabel, 'on');
+          passStatus((pass.mode === 'proxy' ? '연결됨 (미니앱 중계) · ' : '연결됨 · ') + '꿈IN방인테리어(' + PASS_MERCHANT_ID + ') 정액제 중복 주문을 기다리는 중' + wlabel, 'on');
         } catch (err) {
           if (!pass.on || toss.merchantId !== mid) return;
           pass.connected = false;
