@@ -49,9 +49,11 @@
       }
     }
     * { box-sizing: border-box; }
-    html { -webkit-text-size-adjust: 100%; }
+    html { -webkit-text-size-adjust: 100%; overflow-x: hidden; }
     body {
       margin: 0;
+      max-width: 100%;
+      overflow-x: hidden;
       background: var(--ground);
       color: var(--text);
       font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif;
@@ -78,7 +80,9 @@
 
     /* ---------- App shell ---------- */
     .app {
+      width: 100%;
       max-width: 1120px;
+      min-width: 0;
       margin: 0 auto;
       padding: 12px 12px calc(24px + env(safe-area-inset-bottom));
     }
@@ -88,6 +92,17 @@
       justify-content: space-between;
       gap: 8px;
       padding: 2px 4px 10px;
+      min-width: 0;
+    }
+    .brand { min-width: 0; max-width: 100%; }
+    .badge-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 4px 6px;
+      margin-top: 4px;
+      max-width: 100%;
+      min-width: 0;
     }
     .brand h1 {
       margin: 0;
@@ -103,6 +118,7 @@
       color: var(--quiet);
     }
     .top-btn {
+      flex: none;
       display: inline-flex;
       align-items: center;
       gap: 6px;
@@ -122,6 +138,8 @@
       display: flex;
       align-items: center;
       gap: 8px;
+      min-width: 0;
+      max-width: 100%;
       background: var(--card);
       border-radius: 16px;
       padding: 6px 10px 6px 14px;
@@ -210,12 +228,17 @@
     }
 
     /* ---------- Layout ---------- */
-    .layout { display: grid; gap: 12px; }
+    .layout { display: grid; gap: 12px; min-width: 0; max-width: 100%; }
+    .layout.force-stack {
+      grid-template-columns: minmax(0, 1fr) !important;
+      grid-template-areas: "hero" "quick" "keypad" !important;
+    }
     .card {
       background: var(--card);
       border-radius: var(--radius-card);
       padding: 16px;
       min-width: 0;
+      max-width: 100%;
     }
     @media (min-width: 860px) {
       .app { padding: 12px 24px calc(20px + env(safe-area-inset-bottom)); }
@@ -226,6 +249,7 @@
         grid-template-areas: "hero keypad" "quick keypad";
         gap: 14px;
       }
+      .layout.force-stack { grid-template-columns: minmax(0, 1fr) !important; grid-template-areas: "hero" "quick" "keypad" !important; }
       .hero { grid-area: hero; gap: 10px; }
       .quick { grid-area: quick; }
       .keypad { grid-area: keypad; align-self: stretch; }
@@ -235,14 +259,18 @@
     }
 
     /* ---------- Hero ---------- */
-    .hero { display: flex; flex-direction: column; gap: 12px; }
+    .hero { display: flex; flex-direction: column; gap: 12px; min-width: 0; max-width: 100%; }
+    .quick, .keypad { min-width: 0; max-width: 100%; }
     .hero-top {
       display: flex;
+      flex-wrap: wrap;
       align-items: flex-start;
       justify-content: space-between;
-      gap: 12px;
+      gap: 8px 12px;
+      min-width: 0;
     }
-    .hero-main { min-width: 0; }
+    .hero-main { min-width: 0; flex: 1 1 150px; }
+    .current { max-width: 100%; overflow: hidden; }
     .hero-label {
       font-size: 13px;
       font-weight: 700;
@@ -353,8 +381,14 @@
     }
     .actions {
       display: grid;
-      grid-template-columns: 1.55fr 1fr;
+      grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
       gap: 10px;
+      min-width: 0;
+    }
+    .actions > * { min-width: 0; }
+    @media (max-width: 360px) {
+      .btn-line { font-size: 16px; gap: 5px; }
+      .btn-big { padding: 8px 6px; }
     }
     .btn-big {
       display: flex;
@@ -384,8 +418,17 @@
     .btn-recall:disabled { opacity: .42; transform: none; }
     .recent {
       display: flex;
-      align-items: center;
-      gap: 10px;
+      flex-direction: column;
+      align-items: stretch;
+      gap: 6px;
+      min-width: 0;
+      max-width: 100%;
+    }
+    .recent-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
       min-width: 0;
     }
     .recent-label {
@@ -395,12 +438,29 @@
       color: var(--quiet);
       white-space: nowrap;
     }
+    .recent-count {
+      font-style: normal;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--faint);
+      margin-left: 4px;
+    }
+    .recent-hint {
+      min-width: 0;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--faint);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
     .chips {
       display: flex;
       gap: 8px;
       overflow-x: auto;
-      padding: 2px;
+      padding: 2px 2px 4px;
       min-width: 0;
+      max-width: 100%;
       scrollbar-width: none;
       -webkit-overflow-scrolling: touch;
     }
@@ -412,6 +472,23 @@
       justify-content: center;
       line-height: 1;
     }
+    .recent-chip {
+      flex: none;
+      gap: 5px;
+      min-height: 44px;
+      padding: 0 12px;
+      border-radius: 999px;
+      background: var(--fill);
+      font-size: 14px;
+      font-weight: 800;
+      white-space: nowrap;
+      transition: transform .12s ease-out, background .15s ease-out;
+    }
+    .recent-chip .rc-num { font-size: 15px; font-weight: 800; letter-spacing: -0.01em; }
+    .recent-chip .rc-go { font-size: 11.5px; font-weight: 700; color: var(--quiet); }
+    .recent-chip.current { background: var(--key); color: var(--on-key); }
+    .recent-chip.current .rc-go { color: var(--on-key-quiet); }
+    .recent-chip:active { transform: scale(.95); background: var(--fill-2); }
     .chip {
       flex: none;
       min-height: 44px;
@@ -856,7 +933,8 @@
       display: inline-flex;
       align-items: center;
       gap: 6px;
-      margin-top: 4px;
+      margin-top: 0;
+      max-width: 100%;
       padding: 3px 10px 3px 8px;
       border-radius: 999px;
       background: var(--fill);
@@ -869,6 +947,50 @@
     .toss-badge::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--faint); flex: none; }
     .toss-badge[data-state="on"]::before { background: #16A34A; }
     .toss-badge[data-state="error"]::before { background: #DC2626; }
+    .toss-badge[data-state="wait"]::before { background: #D97706; }
+    .toss-badge[data-state="dup"] { background: #C81E1E; color: #FFFFFF; }
+    .toss-badge[data-state="dup"]::before { background: #FFFFFF; animation: ps-blink .7s ease-in-out infinite; }
+    @media (prefers-reduced-motion: reduce) {
+      .toss-badge[data-state="dup"]::before { animation: none; }
+    }
+    /* ---------- 상무점 정액제 중복 주문 경고 배너 ---------- */
+    .dup-banner {
+      position: fixed;
+      left: 50%;
+      top: calc(10px + env(safe-area-inset-top));
+      z-index: 65;
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      width: min(680px, calc(100vw - 20px));
+      max-width: calc(100vw - 20px);
+      padding: 12px 12px 12px 14px;
+      border-radius: 16px;
+      background: #C81E1E;
+      color: #FFFFFF;
+      box-shadow: 0 10px 30px rgb(0 0 0 / .3);
+      opacity: 0;
+      pointer-events: none;
+      transform: translate(-50%, -16px);
+      transition: opacity .18s ease-out, transform .18s ease-out;
+      user-select: text;
+    }
+    .dup-banner.show { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
+    .dup-banner .dup-warn { flex: none; font-size: 22px; line-height: 1.1; }
+    .dup-banner .dup-body { flex: 1; min-width: 0; }
+    .dup-banner .dup-title { font-size: 15px; font-weight: 800; line-height: 1.3; overflow-wrap: anywhere; }
+    .dup-banner .dup-sub { margin-top: 2px; font-size: 13px; font-weight: 700; line-height: 1.4; opacity: .95; overflow-wrap: anywhere; }
+    .dup-banner .dup-close {
+      flex: none;
+      width: 44px;
+      height: 44px;
+      margin: -8px -6px -8px 0;
+      border-radius: 12px;
+      font-size: 20px;
+      font-weight: 800;
+      color: #FFFFFF;
+    }
+    .dup-banner .dup-close:active { background: rgb(255 255 255 / .18); }
     .toss-status { margin: 0; flex: 1; font-size: 12px; line-height: 1.45; color: var(--quiet); word-break: keep-all; }
     .toss-status[data-state="on"] { color: #15803D; font-weight: 800; }
     .toss-status[data-state="error"] { color: #B91C1C; font-weight: 800; }
@@ -907,7 +1029,10 @@
       <div class="brand">
         <h1>픽업 호출기</h1>
         <p>온클라우드나인</p>
-        <span id="tossBadge" class="toss-badge" data-state="off" hidden>토스 POS 자동 수신 중</span>
+        <div class="badge-row">
+          <span id="tossBadge" class="toss-badge" data-state="off" hidden>토스 POS 자동 수신 중</span>
+          <span id="passBadge" class="toss-badge" data-state="off" hidden>상무점 정액제 중복 알람</span>
+        </div>
       </div>
       <button id="btnSettings" class="top-btn" type="button" aria-label="설정 열기">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
@@ -957,7 +1082,10 @@
           </button>
         </div>
         <div class="recent">
-          <span class="recent-label">최근 호출</span>
+          <div class="recent-head">
+            <span class="recent-label">최근 호출<em class="recent-count" id="recentCount"></em></span>
+            <span class="recent-hint" id="recentHint">최근 5건 · 탭하면 즉시 재호출</span>
+          </div>
           <div class="chips" id="recentChips"></div>
         </div>
       </section>
@@ -1120,6 +1248,19 @@
         <p class="field-help">받을 매장(첨단점·상무점)을 고르고 켜 두면 그 매장 토스포스 [현황] 화면에서 주문 카드의 [호출]을 누를 때마다 주문번호가 자동으로 호출돼요. 매장마다 호출 번호는 따로 관리돼요. 이 화면을 켜 둔 동안에만 동작해요.</p>
       </div>
 
+      <div class="field" id="passField">
+        <div class="field-title"><span>상무점 정액제 중복 알람</span><span class="field-value" id="passSwitchVal">꺼짐</span></div>
+        <div class="seg" role="group" aria-label="상무점 정액제 중복 알람">
+          <button type="button" data-pass="off" aria-pressed="true">끄기</button>
+          <button type="button" data-pass="on" aria-pressed="false">켜기</button>
+        </div>
+        <div class="test-line" style="margin-top:8px">
+          <p class="toss-status" id="passStatus" role="status" aria-live="polite" data-state="off">꺼짐 — 정액제 중복 주문 알람을 받지 않아요.</p>
+          <button id="btnPassTest" class="test-btn" type="button" disabled>경고음 테스트</button>
+        </div>
+        <p class="field-help">토스 정액제 주문에서 들어온 휴대폰 뒷자리를 오늘 영업시간(KST) 안에 비교해서, <b>같은 매장·같은 뒷자리로 다시 주문됐을 때만</b> 삐삐 경고음과 빨간 배너로 알려 줘요. 처음 들어온 번호는 기록만 하고 조용해요. 정액제 전용 매장(꿈IN방인테리어·24681) 주문을 `ocn-pass-api`에서 읽어 오며, 상무점 화면(?store=sangmu)은 기본 켜짐 · 첨단점 화면은 기본 꺼짐이에요. 서버가 준비되는 즉시 자동으로 연결돼요.</p>
+      </div>
+
       <div class="field">
         <div class="field-title"><span>시작 번호</span></div>
         <div class="start-row">
@@ -1146,6 +1287,15 @@
     </div>
   </section>
 
+  <div id="dupBanner" class="dup-banner" role="alert" aria-live="assertive" hidden>
+    <span class="dup-warn" aria-hidden="true">⚠️</span>
+    <div class="dup-body">
+      <div class="dup-title" id="dupTitle">정액제 중복 주문</div>
+      <div class="dup-sub" id="dupSub"></div>
+    </div>
+    <button id="dupClose" class="dup-close" type="button" aria-label="경고 닫기">×</button>
+  </div>
+
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
   <script>
@@ -1153,7 +1303,7 @@
       'use strict';
 
       var LIMIT = 9999;
-      var RECENT_MAX = 12;
+      var RECENT_CALLS_MAX = 5;
       var GRID_COUNT = 10;
       var FOLLOW_DELAY = 1450;
       var QUEUE_GAP = 250;
@@ -1179,7 +1329,9 @@
         pitch: 'pickup.pitch',
         tossAuto: 'pickup.tossAuto',
         tossStore: 'pickup.tossStore',
-        tossCursor: 'pickup.tossCursor'
+        tossCursor: 'pickup.tossCursor',
+        passAlarm: 'pickup.passAlarm',
+        passCursor: 'pickup.passCursor'
       };
       var TOSS_DEFAULT_MERCHANT = 146552;
       var TOSS_STORES = [
@@ -1198,6 +1350,14 @@
       function tossCursorKey(id) { return id === TOSS_DEFAULT_MERCHANT ? KEYS.tossCursor : KEYS.tossCursor + '.' + id; }
       function tossReadCursor(id) {
         var v = storeGet(tossCursorKey(id));
+        if (v === null || v === '') return null;
+        var n = parseInt(v, 10);
+        return isFinite(n) && n >= 0 ? n : null;
+      }
+      // 정액제 중복 알람 커서도 매장별로 따로 둔다 (첨단점은 기본 키 pickup.passCursor, 상무점은 .152984).
+      function passCursorKey(id) { return id === TOSS_DEFAULT_MERCHANT ? KEYS.passCursor : KEYS.passCursor + '.' + id; }
+      function passReadCursor(id) {
+        var v = storeGet(passCursorKey(id));
         if (v === null || v === '') return null;
         var n = parseInt(v, 10);
         return isFinite(n) && n >= 0 ? n : null;
@@ -1273,7 +1433,7 @@
         maxNumber: clampInt(storeInt(KEYS.max, 0), 0, LIMIT),
         last: null,
         called: validNumbers(storeJson(KEYS.called, [])),
-        recent: validNumbers(storeJson(KEYS.recent, [])).slice(0, RECENT_MAX),
+        recent: validNumbers(storeJson(KEYS.recent, [])).slice(0, RECENT_CALLS_MAX),
         quickOffset: 0
       };
       var savedLast = storeInt(KEYS.last, 0);
@@ -1314,6 +1474,25 @@
           return tossValidStore(s) ? s : TOSS_DEFAULT_MERCHANT;
         })()
       };
+
+      // 매장 지정 링크: ?store=sangmu → 상무점(152984), ?store=cheomdan → 첨단점(146552)
+      // (매장을 고르는 설정값을 바꿔 저장한다. 토스 자동 수신 켜짐/꺼짐은 그대로 둔다.)
+      (function applyStoreParam() {
+        var raw = '';
+        try { raw = new URLSearchParams(location.search).get('store') || ''; } catch (e) {
+          var mm = /[?&]store=([^&#]+)/.exec(location.search || '');
+          raw = mm ? decodeURIComponent(mm[1]) : '';
+        }
+        raw = String(raw).trim().toLowerCase();
+        if (!raw) return;
+        var sid = 0;
+        if (raw === 'sangmu' || raw === 'sang-mu' || raw === '상무' || raw === '상무점' || raw === '152984') sid = 152984;
+        else if (raw === 'cheomdan' || raw === '첨단' || raw === '첨단점' || raw === '146552') sid = 146552;
+        if (sid && tossValidStore(sid)) {
+          settings.tossStore = sid;
+          storeSet(KEYS.tossStore, String(sid));
+        }
+      })();
 
       /* ---------- dom ---------- */
       function $(id) { return document.getElementById(id); }
@@ -1359,6 +1538,15 @@
       var elTossSwitchVal = $('tossSwitchVal');
       var elTossStatus = $('tossStatus');
       var elBtnTossTest = $('btnTossTest');
+      var elRecentCount = $('recentCount');
+      var elPassBadge = $('passBadge');
+      var elPassSwitchVal = $('passSwitchVal');
+      var elPassStatus = $('passStatus');
+      var elBtnPassTest = $('btnPassTest');
+      var elDupBanner = $('dupBanner');
+      var elDupTitle = $('dupTitle');
+      var elDupSub = $('dupSub');
+      var elDupClose = $('dupClose');
 
       /* ---------- text helpers ---------- */
       function phraseFor(num) {
@@ -2096,7 +2284,7 @@
         if (state.called.indexOf(num) === -1) state.called.push(num);
         var rest = [];
         for (var i = 0; i < state.recent.length; i++) { if (state.recent[i] !== num) rest.push(state.recent[i]); }
-        state.recent = [num].concat(rest).slice(0, RECENT_MAX);
+        state.recent = [num].concat(rest).slice(0, RECENT_CALLS_MAX);
         state.quickOffset = 0;
         saveCallState();
         renderHero();
@@ -2121,6 +2309,16 @@
         ensureAudio();
         pulseCurrent();
         enqueueCall(state.last);
+      }
+
+      // 최근 호출 칩 원탭 재호출 — 이 기기 안의 로컬 큐에서만 차임벨 + AI 성우를 다시 울린다.
+      // 토스 중계 서버(/events·/test-call)에는 아무것도 보내지 않고, 최근 목록 순서·최대 번호도 바꾸지 않는다.
+      function recallRecent(num) {
+        num = clampInt(num, 1, LIMIT);
+        if (!num) return;
+        ensureAudio();
+        if (num === state.last) pulseCurrent();
+        enqueueCall(num, { toast: '🔁 재호출 · ' + num + '번' });
       }
 
       function resetToday() {
@@ -2332,6 +2530,7 @@
         if (toss.timer) { clearTimeout(toss.timer); toss.timer = null; }
         if (toss.on) tossStart();
         else tossStatus('꺼짐 — 토스포스 호출을 자동으로 받지 않아요.', 'off');
+        passHandleStoreChange(id);
       }
 
       async function tossTestCall() {
@@ -2352,6 +2551,300 @@
         }
       }
 
+      /* ---------- 상무점 정액제 중복 알람 (ocn-pass-api 읽기 전용 수신) ---------- */
+      // 정액제 전용 Worker `ocn-pass-api`의 GET /api/pass/board?after=<seq>를 읽기만 한다.
+      // 같은 매장·같은 휴대폰 뒷자리로 오늘 영업시간(KST) 안에 다시 주문이 들어온 경우(kind='duplicate')에만
+      // 삐삐 경고음 + 빨간 배너로 알려 준다. 처음 들어온 주문은 기록만 하고 조용하다.
+      // 정액제 중복 알람 API 기본 주소 — 환경설정에서 쉽게 바꿀 수 있다:
+      //   ?passApi=https://... 또는 localStorage 'pickup.passApiBase' (https만 허용)
+      var PASS_API_BASE = (function () {
+        var q = '';
+        try { q = new URLSearchParams(location.search).get('passApi') || ''; } catch (e) {}
+        var v = String(q || storeGet('pickup.passApiBase') || '').trim().replace(/\/+$/, '');
+        if (/^https:\/\//i.test(v)) return v;
+        return 'https://ocn-pass-api.gjsrlfdl7001.workers.dev';
+      })();
+      // 정액제 전용 토스 매장 — 꿈IN방인테리어 (MerchantId 24681, 매장고유번호 5156665850, 사업자 511-09-91149)
+      // 상무점(152984)·첨단점(146552) 픽업 호출과 별개로, 정액제 주문의 휴대폰 뒷자리 알람은 이 매장으로 들어온다.
+      var PASS_MERCHANT_ID = 24681;
+      var PASS_POLL_MS = 2500;
+      var PASS_POLL_HIDDEN_MS = 15000;
+      var PASS_RETRY_MS = 15000;
+      // 상무점(?store=sangmu) 화면은 픽업 호출(152984) + 꿈IN방 정액제 중복 알람(24681)이 기본 함께 켜지고,
+      // 첨단점 화면은 기존처럼 정액제 알람이 기본 꺼짐이다. (사용자가 끄기/켜기를 누르면 그 값이 우선)
+      function passDefaultOn(storeId) {
+        var saved = storeGet(KEYS.passAlarm);
+        if (saved === '1') return true;
+        if (saved === '0') return false;
+        return storeId === 152984;
+      }
+      var pass = {
+        on: passDefaultOn(settings.tossStore),
+        dupUntil: 0,
+        dupToken: 0,
+        running: false,
+        inflight: false,
+        timer: null,
+        connected: false,
+        notReady: false,
+        mode: null,
+        cursor: passReadCursor(settings.tossStore),
+        lastError: ''
+      };
+      var dupBannerTimer = null;
+
+      function passStoreName() { return tossStoreInfo(toss.merchantId).name; }
+
+      function passSetBadge(state, label) {
+        if (!elPassBadge) return;
+        elPassBadge.hidden = state === 'off';
+        elPassBadge.setAttribute('data-state', state);
+        elPassBadge.textContent = label || ('정액제 중복 알람 · ' + passStoreName());
+      }
+
+      function passStatus(text, status) {
+        if (elPassStatus) {
+          elPassStatus.textContent = text;
+          elPassStatus.setAttribute('data-state', status || 'off');
+        }
+        if (elPassSwitchVal) elPassSwitchVal.textContent = pass.on ? '켜짐' : '꺼짐';
+        if (elBtnPassTest) elBtnPassTest.disabled = !pass.on;
+        var storeName = passStoreName();
+        if (!pass.on) passSetBadge('off');
+        else if (status === 'on') {
+          // 중복 경고 배지를 보여 주는 동안은 다음 폴링의 '수신 중'이 덮어쓰지 않는다.
+          if (!(pass.dupUntil && Date.now() < pass.dupUntil)) passSetBadge('on', '정액제 중복 알람 수신 중 · ' + storeName);
+        }
+        else if (status === 'error') passSetBadge('error', '정액제 알람 재연결 중 · ' + storeName);
+        else if (status === 'wait') passSetBadge('wait', '정액제 중복 알람 대기 · ' + storeName);
+        else passSetBadge('wait', '정액제 중복 알람 연결 중 · ' + storeName);
+      }
+
+      function passDirectUrl(path) { return PASS_API_BASE + path; }
+      function passProxyUrl(path) {
+        // Pickle 미니앱은 외부 네트워크가 막혀 있어 미니앱 백엔드(app.py)가 /api/pass/board를 중계한다.
+        if (path.indexOf('/api/pass/board') === 0) return 'api/pass/board' + path.slice('/api/pass/board'.length);
+        return 'api/pass' + path;
+      }
+
+      async function passFetch(path, opts, timeoutMs) {
+        var order = pass.mode ? [pass.mode] : ['direct', 'proxy'];
+        var lastErr = null;
+        var notReady = false;
+        for (var i = 0; i < order.length; i++) {
+          var mode = order[i];
+          var url = mode === 'direct' ? passDirectUrl(path) : passProxyUrl(path);
+          try {
+            var res = await tossFetchWithTimeout(url, opts || {}, timeoutMs || 6000);
+            if (mode === 'proxy' && (res.status === 404 || res.status === 405)) throw new Error('pass_proxy_unavailable');
+            var data = await res.json();
+            if (!res.ok || !data || data.ok !== true) {
+              var code = (data && data.error) || ('http_' + res.status);
+              if (code === 'not_found') { notReady = true; lastErr = new Error('pass_not_ready'); continue; }
+              throw new Error('pass_' + code);
+            }
+            pass.mode = mode;
+            return data;
+          } catch (e) {
+            lastErr = e;
+          }
+        }
+        if (notReady) throw new Error('pass_not_ready');
+        throw lastErr || new Error('pass_unreachable');
+      }
+
+      // 정액제 중복 알림만 받는다.
+      // 정액제 전용 매장(꿈IN방인테리어 = 24681) 또는 이 호출기의 매장(상무점 152984 / 첨단점 146552)으로
+      // 들어온 알림을 받아 주고, 매장 이름에 상무점·첨단점이 있는 경우도 포함한다.
+      function passAlertMatches(a) {
+        if (!a) return false;
+        var mid = Number(a.merchantId);
+        if (isFinite(mid) && (mid === PASS_MERCHANT_ID || mid === toss.merchantId)) return true;
+        var myName = passStoreName();
+        if (a.store && String(a.store).indexOf(myName) !== -1) return true;
+        return false;
+      }
+
+      function beepBeep() {
+        var ctx = ensureAudio();
+        if (!ctx) return false;
+        try {
+          var now = ctx.currentTime + 0.02;
+          var dest = masterGain || ctx.destination;
+          var times = [0, 0.2, 0.52, 0.72];
+          for (var i = 0; i < times.length; i++) {
+            var osc = ctx.createOscillator();
+            var g = ctx.createGain();
+            osc.type = 'square';
+            var t0 = now + times[i];
+            osc.frequency.setValueAtTime(i % 2 === 0 ? 880 : 988, t0);
+            g.gain.setValueAtTime(0.0001, t0);
+            g.gain.exponentialRampToValueAtTime(0.32, t0 + 0.01);
+            g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.16);
+            osc.connect(g);
+            g.connect(dest);
+            osc.start(t0);
+            osc.stop(t0 + 0.2);
+            activeOsc.push(osc);
+          }
+          return true;
+        } catch (e) { return false; }
+      }
+
+      function showDupBanner(title, sub, isTest) {
+        if (!elDupBanner) return;
+        elDupTitle.textContent = title;
+        elDupSub.textContent = sub;
+        elDupBanner.setAttribute('data-test', isTest ? '1' : '0');
+        elDupBanner.hidden = false;
+        void elDupBanner.offsetWidth;
+        elDupBanner.classList.add('show');
+        clearTimeout(dupBannerTimer);
+        dupBannerTimer = setTimeout(hideDupBanner, 9000);
+      }
+      function hideDupBanner() {
+        if (!elDupBanner) return;
+        elDupBanner.classList.remove('show');
+        clearTimeout(dupBannerTimer);
+        dupBannerTimer = setTimeout(function () { if (elDupBanner && !elDupBanner.classList.contains('show')) elDupBanner.hidden = true; }, 220);
+      }
+
+      function passFireAlert(a) {
+        var last4 = a && a.last4 ? String(a.last4) : '';
+        var countToday = Number(a && a.countToday) || 2;
+        var prevTime = (a && a.prevTime) || '';
+        var title = '정액제 중복 주문 · ' + (last4 || '뒷자리') + (last4 ? ' · 오늘 ' + countToday + '회째' : '');
+        var subParts = [];
+        if (prevTime) subParts.push('이전 주문 ' + prevTime);
+        if (a && a.orderNumber) subParts.push(String(a.orderNumber));
+        if (a && a.store) subParts.push(String(a.store));
+        showDupBanner(title, subParts.join(' · '), false);
+        beepBeep();
+        showToast('⚠️ 정액제 중복 주문 · ' + (last4 ? last4 + ' · ' : '') + '오늘 ' + countToday + '회째' + (prevTime ? ' (이전 ' + prevTime + ')' : ''));
+        pass.dupUntil = Date.now() + 6000;
+        pass.dupToken = (pass.dupToken || 0) + 1;
+        var dupTok = pass.dupToken;
+        passSetBadge('dup', '정액제 중복 알람 · ' + last4 + ' · 오늘 ' + countToday + '회째');
+        setTimeout(function () {
+          if (pass.dupToken !== dupTok) return;
+          pass.dupUntil = 0;
+          if (pass.on && pass.connected) passSetBadge('on', '정액제 중복 알람 수신 중 · ' + passStoreName());
+        }, 6000);
+      }
+
+      function passTestAlarm() {
+        ensureAudio();
+        showDupBanner('정액제 중복 주문 · 3047 · 오늘 2회째 (테스트)', '이전 주문 14:22 · 키오-042-3047 · ' + passStoreName(), true);
+        beepBeep();
+        showToast('경고음 테스트 · 정액제 중복 알람');
+      }
+
+      function passHandleAlert(a) {
+        if (!a || typeof a !== 'object') return;
+        if (a.kind !== 'duplicate' && a.duplicateToday !== true) return; // 처음 주문은 조용히 기록만
+        if (!passAlertMatches(a)) return;
+        passFireAlert(a);
+      }
+
+      function passSchedule(delay) {
+        if (pass.timer) { clearTimeout(pass.timer); pass.timer = null; }
+        if (!pass.on) return;
+        if (delay === undefined || delay === null) {
+          if (!pass.connected) delay = PASS_RETRY_MS;
+          else delay = document.hidden ? PASS_POLL_HIDDEN_MS : PASS_POLL_MS;
+        }
+        if (pass.mode === 'proxy' && delay < 3000) delay = 3000;
+        if (pass.notReady && delay < PASS_RETRY_MS) delay = PASS_RETRY_MS;
+        pass.timer = setTimeout(passPollOnce, delay);
+      }
+
+      async function passPollOnce() {
+        if (!pass.on) return;
+        if (pass.inflight) { passSchedule(100); return; }
+        pass.inflight = true;
+        pass.timer = null;
+        var mid = toss.merchantId;
+        try {
+          var query = '';
+          if (pass.cursor !== null) query = '?after=' + encodeURIComponent(String(pass.cursor));
+          var data = await passFetch('/api/pass/board' + query, { method: 'GET' }, 6000);
+          if (!pass.on || toss.merchantId !== mid) return;
+          var seq = typeof data.seq === 'number' ? data.seq : null;
+          var alerts = Array.isArray(data.alerts) ? data.alerts : [];
+          if (pass.cursor === null) {
+            // 첫 연결: 지난 알림을 다시 울리지 않고 지금 위치부터 따라간다.
+            if (seq !== null) { pass.cursor = seq; storeSet(passCursorKey(mid), seq); }
+          } else {
+            if (seq !== null && seq < pass.cursor) { pass.cursor = seq; storeSet(passCursorKey(mid), seq); }
+            var sorted = alerts.slice().sort(function (a, b) { return (a.seq || 0) - (b.seq || 0); });
+            for (var i = 0; i < sorted.length; i++) {
+              var a = sorted[i];
+              if (!a || typeof a.seq !== 'number') continue;
+              if (a.seq <= pass.cursor) continue;
+              pass.cursor = a.seq;
+              storeSet(passCursorKey(mid), a.seq);
+              passHandleAlert(a);
+            }
+          }
+          pass.connected = true;
+          pass.notReady = false;
+          pass.lastError = '';
+          var wlabel = (data.window && data.window.label) ? (' · 영업시간 ' + data.window.label) : '';
+          passStatus((pass.mode === 'proxy' ? '연결됨 (미니앱 중계) · ' : '연결됨 · ') + passStoreName() + ' 정액제 중복 주문을 기다리는 중' + wlabel, 'on');
+        } catch (err) {
+          if (!pass.on || toss.merchantId !== mid) return;
+          pass.connected = false;
+          pass.lastError = String((err && err.message) || err);
+          if (pass.lastError === 'pass_not_ready') {
+            pass.notReady = true;
+            passStatus('대기 — 정액제 알람 서버(ocn-pass-api)가 아직 준비 중이에요. 준비되면 자동으로 연결돼요.', 'wait');
+          } else {
+            pass.notReady = false;
+            passStatus('연결 안 됨 — 자동으로 다시 시도할게요', 'error');
+          }
+        } finally {
+          pass.inflight = false;
+          if (pass.on) passSchedule(toss.merchantId !== mid ? 0 : undefined);
+        }
+      }
+
+      function passStart() {
+        pass.running = true;
+        pass.connected = false;
+        pass.notReady = false;
+        passStatus('연결하는 중…', 'wait');
+        if (pass.timer) { clearTimeout(pass.timer); pass.timer = null; }
+        passSchedule(0);
+      }
+
+      function passStop() {
+        pass.running = false;
+        pass.dupUntil = 0;
+        if (pass.timer) { clearTimeout(pass.timer); pass.timer = null; }
+        pass.connected = false;
+        passStatus('꺼짐 — 정액제 중복 주문 알람을 받지 않아요.', 'off');
+      }
+
+      function setPassAlarm(on) {
+        on = !!on;
+        pass.on = on;
+        storeSet(KEYS.passAlarm, on ? '1' : '0');
+        setPressed('[data-pass]', 'data-pass', on ? 'on' : 'off');
+        if (on) passStart(); else passStop();
+      }
+
+      function passHandleStoreChange(id) {
+        pass.on = passDefaultOn(id);
+        pass.cursor = passReadCursor(id);
+        pass.connected = false;
+        pass.notReady = false;
+        pass.lastError = '';
+        if (pass.timer) { clearTimeout(pass.timer); pass.timer = null; }
+        setPressed('[data-pass]', 'data-pass', pass.on ? 'on' : 'off');
+        if (pass.on) passStart();
+        else passStatus('꺼짐 — 정액제 중복 주문 알람을 받지 않아요.', 'off');
+      }
+
       /* ---------- render ---------- */
       function renderHero() {
         var nxt = nextNumber();
@@ -2370,13 +2863,15 @@
           elCurrent.setAttribute('aria-label', '지금 호출 번호 ' + state.last + '번');
         }
         $('btnRecall').disabled = idle;
+        if (elRecentCount) elRecentCount.textContent = state.recent.length ? state.recent.length + '건' : '';
         if (!state.recent.length) {
           elRecent.innerHTML = '<span class="chip-empty">최근 호출한 번호가 없어요</span>';
         } else {
           var html = '';
           for (var i = 0; i < state.recent.length; i++) {
             var n = state.recent[i];
-            html += '<button type="button" class="chip recent-chip' + (n === state.last ? ' current' : '') + '" data-recent="' + n + '" aria-label="' + n + '번 다시 호출">' + n + '</button>';
+            html += '<button type="button" class="chip recent-chip' + (n === state.last ? ' current' : '') + '" data-recent="' + n + '" aria-label="' + n + '번 다시 호출">' +
+              '<span class="rc-num">' + n + '번</span><span class="rc-go">🔁 재호출</span></button>';
           }
           elRecent.innerHTML = html;
         }
@@ -2503,6 +2998,9 @@
         elVoiceStatus.textContent = voiceStatusText();
         setPressed('[data-toss]', 'data-toss', settings.tossAuto ? 'on' : 'off');
         setPressed('[data-store]', 'data-store', String(toss.merchantId));
+        setPressed('[data-pass]', 'data-pass', pass.on ? 'on' : 'off');
+        if (elPassSwitchVal) elPassSwitchVal.textContent = pass.on ? '켜짐' : '꺼짐';
+        if (elBtnPassTest) elBtnPassTest.disabled = !pass.on;
         disarmReset();
       }
 
@@ -2539,7 +3037,8 @@
       elRecent.addEventListener('click', function (e) {
         var btn = e.target.closest ? e.target.closest('[data-recent]') : null;
         if (!btn) return;
-        callNumber(parseInt(btn.getAttribute('data-recent'), 10));
+        // 원탭 재호출 — 로컬 큐로만 즉시 다시 울린다 (토스 중계 서버 무쓰기)
+        recallRecent(parseInt(btn.getAttribute('data-recent'), 10));
       });
 
       elQuickGrid.addEventListener('click', function (e) {
@@ -2780,9 +3279,49 @@
           });
         })(tossStoreBtns[tsbi]);
       }
+      var passBtns = document.querySelectorAll('[data-pass]');
+      for (var pbi = 0; pbi < passBtns.length; pbi++) {
+        (function (btn) {
+          btn.addEventListener('click', function () {
+            setPassAlarm(btn.getAttribute('data-pass') === 'on');
+          });
+        })(passBtns[pbi]);
+      }
+      if (elBtnPassTest) elBtnPassTest.addEventListener('click', passTestAlarm);
+      if (elDupClose) elDupClose.addEventListener('click', hideDupBanner);
       document.addEventListener('visibilitychange', function () {
-        if (!toss.on) return;
-        tossSchedule(document.hidden ? TOSS_POLL_HIDDEN_MS : 200);
+        if (toss.on) tossSchedule(document.hidden ? TOSS_POLL_HIDDEN_MS : 200);
+        if (pass.on) passSchedule(document.hidden ? PASS_POLL_HIDDEN_MS : 200);
+      });
+
+      /* ---------- 레이아웃 안전장치 (가로 잘림 방지) ---------- */
+      function guardLayout() {
+        var layout = document.querySelector('.layout');
+        if (!layout) return;
+        var cols = getComputedStyle(layout).gridTemplateColumns.split(' ').filter(function (x) { return x; }).length;
+        if (cols < 2) { layout.classList.remove('force-stack'); return; }
+        var lr = layout.getBoundingClientRect();
+        var cards = layout.querySelectorAll('.card');
+        var bad = document.documentElement.scrollWidth > window.innerWidth + 1;
+        for (var gi = 0; gi < cards.length && !bad; gi++) {
+          var r = cards[gi].getBoundingClientRect();
+          if (r.width < 200 || r.right > lr.right + 1.5) bad = true;
+        }
+        if (bad) layout.classList.add('force-stack');
+      }
+      var guardTimer = 0;
+      window.addEventListener('resize', function () {
+        var layout = document.querySelector('.layout');
+        if (layout) layout.classList.remove('force-stack');
+        clearTimeout(guardTimer);
+        guardTimer = setTimeout(guardLayout, 120);
+      });
+      window.addEventListener('orientationchange', function () {
+        setTimeout(function () {
+          var layout = document.querySelector('.layout');
+          if (layout) layout.classList.remove('force-stack');
+          guardLayout();
+        }, 180);
       });
 
       /* ---------- init ---------- */
@@ -2807,7 +3346,31 @@
         },
         setTossAuto: setTossAuto,
         setTossStore: setTossStore,
-        tossStores: function () { return TOSS_STORES.slice(); }
+        tossStores: function () { return TOSS_STORES.slice(); },
+        recentMax: RECENT_CALLS_MAX,
+        recentCalls: function () { return state.recent.slice(); },
+        recallRecent: recallRecent,
+        passState: function () {
+          return {
+            on: pass.on, running: pass.running, connected: pass.connected, mode: pass.mode,
+            notReady: pass.notReady, cursor: pass.cursor, lastError: pass.lastError,
+            merchantId: toss.merchantId, storeName: tossStoreInfo(toss.merchantId).name,
+            passMerchantId: PASS_MERCHANT_ID
+          };
+        },
+        setPassAlarm: setPassAlarm,
+        passTestAlarm: passTestAlarm,
+        layoutState: function () {
+          var layout = document.querySelector('.layout');
+          var de = document.documentElement;
+          return {
+            innerWidth: window.innerWidth,
+            scrollWidth: de.scrollWidth,
+            bodyScrollWidth: document.body.scrollWidth,
+            stacked: !!(layout && layout.classList.contains('force-stack')),
+            cols: layout ? getComputedStyle(layout).gridTemplateColumns : ''
+          };
+        }
       };
       syncVolSlider();
       elVolSlider.style.setProperty('--p', Math.round(settings.volume * 100) + '%');
@@ -2817,7 +3380,16 @@
       syncEngineUI();
       setPressed('[data-toss]', 'data-toss', settings.tossAuto ? 'on' : 'off');
       setPressed('[data-store]', 'data-store', String(toss.merchantId));
+      setPressed('[data-pass]', 'data-pass', pass.on ? 'on' : 'off');
+      if (elPassSwitchVal) elPassSwitchVal.textContent = pass.on ? '켜짐' : '꺼짐';
+      if (elBtnPassTest) elBtnPassTest.disabled = !pass.on;
       if (settings.tossAuto) tossStart(); else tossStatus('꺼짐 — 토스포스 호출을 자동으로 받지 않아요.', 'off');
+      if (pass.on) passStart(); else passStatus('꺼짐 — 정액제 중복 주문 알람을 받지 않아요.', 'off');
+      guardLayout();
+      window.addEventListener('load', function () { guardLayout(); setTimeout(guardLayout, 300); });
+      if (document.fonts && document.fonts.ready && document.fonts.ready.then) {
+        document.fonts.ready.then(function () { guardLayout(); });
+      }
       if (aiEngineActive()) setTimeout(function () { preloadAiVoice(settings.voiceEngine); }, 300);
 
       // pick up a storage sync from another device while the page is open
