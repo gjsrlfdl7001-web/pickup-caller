@@ -1256,9 +1256,9 @@
         </div>
         <div class="test-line" style="margin-top:8px">
           <p class="toss-status" id="passStatus" role="status" aria-live="polite" data-state="off">꺼짐 — 정액제 중복 주문 알람을 받지 않아요.</p>
-          <button id="btnPassTest" class="test-btn" type="button" disabled>경고음 테스트</button>
+          <button id="btnPassTest" class="test-btn" type="button" disabled>중복 멘트 테스트</button>
         </div>
-        <p class="field-help">정액제 중복 감시 대상은 <b>꿈IN방인테리어(매장 24681) 하나</b>예요. 별도 알람판 페이지 없이 이 화면 하나로 상무점 픽업 호출과 함께 동작해요. 토스 정액제 주문의 휴대폰 뒷자리를 오늘 영업시간(KST) 안에 비교해서, <b>같은 뒷자리로 다시 주문됐을 때만</b> 삐삐 경고음과 빨간 배너로 알려 주고 처음 온 번호는 무음이에요. 상무점 화면(?store=sangmu)은 기본 켜짐 · 첨단점 화면은 기본 꺼짐이고, 평소에는 작은 상태 배지(`정액제 중복 감시 중 · 24681`)만 보여요.</p>
+        <p class="field-help">정액제 중복 감시 대상은 <b>꿈IN방인테리어(매장 24681) 하나</b>예요. 별도 알람판 페이지 없이 이 화면 하나로 상무점 픽업 호출과 함께 동작해요. 토스 정액제 주문의 휴대폰 뒷자리를 오늘 영업시간(KST) 안에 비교해서, <b>같은 뒷자리로 다시 주문됐을 때만</b> 차임벨과 <b>“{뒷자리}번 주문 재확인 부탁드립니다.”</b> 음성 멘트(예: 3047 → “삼공사칠번 주문 재확인 부탁드립니다.”) 및 빨간 배너로 알려 주고 처음 온 번호는 무음이에요. 멘트는 픽업 호출과 같은 재생 큐로 차례로 나와요. 상무점 화면(?store=sangmu)은 기본 켜짐 · 첨단점 화면은 기본 꺼짐이고, 평소에는 작은 상태 배지(`정액제 중복 감시 중 · 24681`)만 보여요.</p>
       </div>
 
       <div class="field">
@@ -1959,6 +1959,82 @@
         if (!cfg || !aiFullBuf[dir]) return '';
         return ' · 통문장 ' + Object.keys(cfg.clips).length + '개 준비됨';
       }
+      // 중복 주문 음성 멘트: "{뒷자리}번 주문 재확인 부탁드립니다."
+      // 휴대폰 뒷자리 4자리를 '공/일/이/삼…' 한 자리씩 읽고, 꼬리 문장('번 주문 재확인 부탁드립니다.')을 붙인다.
+      // 0='공' 새 클립 + 1~9 기존 숫자 클립 재사용 + 꼬리 클립을 같은 AI 성우 목소리로 한 파일 스프라이트에 담았다.
+      var AI_DUP_SPRITE = {
+        female: { sr: 24000, url: 'audio/sprite_dup_female.mp3', total: 146638, clips: {"0":[480,13679],"1":[15359,7200],"2":[23759,9000],"3":[33959,8400],"4":[43559,7560],"5":[52319,6120],"6":[59639,5400],"7":[66239,9000],"8":[76439,6839],"9":[84478,5280],"tail":[90958,54480]} },
+        male: { sr: 24000, url: 'audio/sprite_dup_male.mp3', total: 144837, clips: {"0":[480,9120],"1":[10800,7799],"2":[19799,7440],"3":[28439,8879],"4":[38518,8880],"5":[48598,6600],"6":[56398,5400],"7":[62998,7920],"8":[72118,7320],"9":[80638,5399],"tail":[87237,56400]} }
+      };
+      var aiDupBuf = {};        // dir → AudioBuffer | null
+      var aiDupPending = {};
+      var DUP_DIGIT_WORDS = ['공', '일', '이', '삼', '사', '오', '육', '칠', '팔', '구'];
+      var DUP_PHRASE_TAIL = '번 주문 재확인 부탁드립니다.';
+
+      function normalizeDupLast4(last4) {
+        var s = String(last4 === null || last4 === undefined ? '' : last4).replace(/\D/g, '');
+        if (!s) return '';
+        if (s.length > 4) s = s.slice(-4);
+        while (s.length < 4) s = '0' + s;
+        return s;
+      }
+      function dupPhraseFor(last4) {
+        return (normalizeDupLast4(last4) || '0000') + '번 주문 재확인 부탁드립니다.';
+      }
+      // 기기 기본 음성(speechSynthesis)용 발화 문자열 — 숫자를 한 자리씩 '공/일/이…'로 읽어요.
+      function dupSpeechText(last4) {
+        var d = normalizeDupLast4(last4) || '0000';
+        var out = [];
+        for (var i = 0; i < d.length; i++) out.push(DUP_DIGIT_WORDS[parseInt(d.charAt(i), 10)]);
+        return out.join(' ') + DUP_PHRASE_TAIL;
+      }
+      function dupKeysFor(last4) {
+        var d = normalizeDupLast4(last4);
+        if (!d) return null;
+        return [d.charAt(0), d.charAt(1), d.charAt(2), d.charAt(3), 'tail'];
+      }
+      function aiDupUrls(dir) {
+        var cfg = AI_DUP_SPRITE[dir];
+        var urls = [];
+        if (!cfg) return urls;
+        urls.push(cfg.url);
+        var alt = AI_GITHUB_BASE + cfg.url.replace(/^audio\//, '');
+        if (urls.indexOf(alt) === -1) urls.push(alt);
+        return urls;
+      }
+      function loadAiDupSprite(dir) {
+        if (!AI_DUP_SPRITE[dir]) return Promise.resolve(null);
+        if (Object.prototype.hasOwnProperty.call(aiDupBuf, dir)) return Promise.resolve(aiDupBuf[dir]);
+        if (aiDupPending[dir]) return aiDupPending[dir];
+        var ctx = ensureAudio();
+        if (!ctx) { aiDupBuf[dir] = null; return Promise.resolve(null); }
+        var urls = aiDupUrls(dir);
+        var i = 0;
+        function next() {
+          if (i >= urls.length) { aiDupBuf[dir] = null; delete aiDupPending[dir]; return null; }
+          var url = urls[i++];
+          return fetch(url).then(function (res) {
+            if (!res || !res.ok) return next();
+            return res.arrayBuffer().then(function (ab) { return decodeAudioClip(ctx, ab); }).then(function (buf) {
+              if (buf) { aiDupBuf[dir] = buf; delete aiDupPending[dir]; return buf; }
+              return next();
+            });
+          }).catch(function () { return next(); });
+        }
+        aiDupPending[dir] = Promise.resolve(next());
+        return aiDupPending[dir];
+      }
+      function dupClip(dir, key) {
+        var cfg = AI_DUP_SPRITE[dir];
+        var buf = aiDupBuf[dir];
+        if (!cfg || !buf) return null;
+        var span = cfg.clips[key];
+        if (!span) return null;
+        return { buf: buf, offset: span[0] / cfg.sr, dur: span[1] / cfg.sr };
+      }
+      function loadAiDupClip(dir, key) {
+        return loadAiDupSprite(dir).then(function () { return dupClip(dir, key); });
+      }
       function aiAudioUrls(dir, key) {
         var urls = ['audio/' + dir + '/' + key + '.mp3'];
         var alt = AI_GITHUB_BASE + dir + '/' + key + '.mp3';
@@ -2011,6 +2087,7 @@
         aiPreloadStarted[cfg.dir] = true;
         loadAiSprite(cfg.dir).then(function (sprite) {
           loadAiFullSprite(cfg.dir);   // 1~300번 통문장 스프라이트도 미리 받아 둠(없거나 실패하면 조합 재생으로 자동 대체)
+          loadAiDupSprite(cfg.dir);    // 중복 멘트 스프라이트('{뒷자리}번 주문 재확인 부탁드립니다.')도 미리 받아 둠
           if (sprite) {
             var keys = Object.keys(AI_SPRITE[cfg.dir].clips);
             for (var i = 0; i < keys.length; i++) {
@@ -2150,11 +2227,49 @@
         return true;
       }
 
+      // 중복 주문 멘트 AI 재생: 숫자 클립 4개(한 자리씩) + 꼬리 클립('번 주문 재확인 부탁드립니다.')
+      // 픽업 호출과 같은 masterGain·같은 재생 큐에서 차례로 재생된다.
+      async function playAiDup(last4, myEpoch, leadSec) {
+        var cfg = AI_VOICES[settings.voiceEngine];
+        if (!cfg) return false;
+        var ctx = ensureAudio();
+        if (!ctx || !masterGain) return false;
+        var keys = dupKeysFor(last4);
+        if (!keys) return false;
+        var rate = Math.max(0.85, Math.min(1.2, settings.rate));
+        var buffers = await Promise.all(keys.map(function (key) { return loadAiDupClip(cfg.dir, key); }));
+        if (myEpoch !== queueEpoch) return true;
+        for (var i = 0; i < buffers.length; i++) { if (!buffers[i]) return false; }
+        var cursor = ctx.currentTime + Math.max(0.02, leadSec || 0.02);
+        var lastSrc = null;
+        for (var n = 0; n < buffers.length; n++) {
+          var clip = buffers[n];
+          var src = ctx.createBufferSource();
+          src.buffer = clip.buf;
+          src.playbackRate.value = rate;
+          src.connect(masterGain);
+          src.start(cursor, clip.offset, clip.dur);
+          cursor += clip.dur / rate + AI_CLIP_GAP;
+          activeSources.push(src);
+          lastSrc = src;
+        }
+        await waitAiSourcesEnd(lastSrc, cursor, ctx);
+        return true;
+      }
+
       /* ---------- audio: sequential play queue ---------- */
+      // 큐 항목: { kind: 'call', num } — 픽업 호출 / { kind: 'dup', last4 } — 정액제 중복 주문 재확인 멘트
+      // 두 종류가 같은 큐를 타서 소리가 겹치지 않고 차례로 재생된다.
       var playQueue = [];
       var queueEpoch = 0;
       var queueRunning = false;
       var playingNow = null;
+
+      function queueItemLabel(item) {
+        if (!item) return '';
+        if (item.kind === 'dup') return '중복 멘트 · ' + item.last4;
+        return item.num + '번';
+      }
 
       function renderPlayStatus() {
         if (!elPlayStatus) return;
@@ -2164,16 +2279,26 @@
           return;
         }
         var parts = [];
-        if (playingNow !== null) parts.push('재생 중 · ' + playingNow + '번');
+        if (playingNow !== null) parts.push('재생 중 · ' + queueItemLabel(playingNow));
         if (playQueue.length) parts.push('대기 ' + playQueue.length + '건');
         elPlayStatus.hidden = false;
         elPlayStatus.innerHTML = '<span class="ps-dot" aria-hidden="true"></span><span>' + escHtml(parts.join(' · ')) + '</span>';
       }
 
       function enqueueCall(num, opts) {
-        playQueue.push(num);
+        playQueue.push({ kind: 'call', num: num });
         renderPlayStatus();
         if (opts && opts.toast) showToast(opts.toast);
+        if (!queueRunning) runQueue();
+      }
+
+      // 정액제 중복 알람 음성 멘트를 픽업 호출과 같은 재생 큐에 넣는다.
+      function enqueueDupAlert(last4) {
+        var d = normalizeDupLast4(last4);
+        if (!d) return;
+        ensureAudio();
+        playQueue.push({ kind: 'dup', last4: d });
+        renderPlayStatus();
         if (!queueRunning) runQueue();
       }
 
@@ -2230,16 +2355,33 @@
         }
       }
 
+      // 짧은 차임벨 → "{뒷자리}번 주문 재확인 부탁드립니다."
+      // AI 성우 음성팩을 못 불러오거나 기기 기본 음성을 고른 경우 한국어 TTS로 대신 안내한다.
+      async function playOneDup(last4, myEpoch) {
+        ensureAudio();
+        var d = normalizeDupLast4(last4) || '0000';
+        playChime();
+        if (aiEngineActive()) {
+          var okAi = await playAiDup(d, myEpoch, AI_CHIME_LEAD);
+          if (myEpoch !== queueEpoch) return;
+          if (okAi) return;
+        }
+        await sleep(FOLLOW_DELAY);
+        if (myEpoch !== queueEpoch) return;
+        await speak(dupSpeechText(d));
+      }
+
       async function runQueue() {
         if (queueRunning) return;
         queueRunning = true;
         var myEpoch = queueEpoch;
         while (myEpoch === queueEpoch) {
           if (!playQueue.length) break;
-          var num = playQueue.shift();
-          playingNow = num;
+          var item = playQueue.shift();
+          playingNow = item;
           renderPlayStatus();
-          await playOneCall(num, myEpoch);
+          if (item.kind === 'dup') await playOneDup(item.last4, myEpoch);
+          else await playOneCall(item.num, myEpoch);
           if (myEpoch !== queueEpoch) return;
           playingNow = null;
           renderPlayStatus();
@@ -2554,7 +2696,7 @@
       /* ---------- 상무점 정액제 중복 알람 (ocn-pass-api 읽기 전용 수신) ---------- */
       // 정액제 전용 Worker `ocn-pass-api`의 GET /api/pass/board?after=<seq>를 읽기만 한다.
       // 같은 매장·같은 휴대폰 뒷자리로 오늘 영업시간(KST) 안에 다시 주문이 들어온 경우(kind='duplicate')에만
-      // 삐삐 경고음 + 빨간 배너로 알려 준다. 처음 들어온 주문은 기록만 하고 조용하다.
+      // 차임벨 + 음성 멘트("{뒷자리}번 주문 재확인 부탁드립니다.") + 빨간 배너로 알려 준다. 처음 들어온 주문은 기록만 하고 조용하다.
       // 정액제 중복 알람 API 기본 주소 — 환경설정에서 쉽게 바꿀 수 있다:
       //   ?passApi=https://... 또는 localStorage 'pickup.passApiBase' (https만 허용)
       var PASS_API_BASE = (function () {
@@ -2659,32 +2801,6 @@
         return Number(a.merchantId) === PASS_MERCHANT_ID;
       }
 
-      function beepBeep() {
-        var ctx = ensureAudio();
-        if (!ctx) return false;
-        try {
-          var now = ctx.currentTime + 0.02;
-          var dest = masterGain || ctx.destination;
-          var times = [0, 0.2, 0.52, 0.72];
-          for (var i = 0; i < times.length; i++) {
-            var osc = ctx.createOscillator();
-            var g = ctx.createGain();
-            osc.type = 'square';
-            var t0 = now + times[i];
-            osc.frequency.setValueAtTime(i % 2 === 0 ? 880 : 988, t0);
-            g.gain.setValueAtTime(0.0001, t0);
-            g.gain.exponentialRampToValueAtTime(0.32, t0 + 0.01);
-            g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.16);
-            osc.connect(g);
-            g.connect(dest);
-            osc.start(t0);
-            osc.stop(t0 + 0.2);
-            activeOsc.push(osc);
-          }
-          return true;
-        } catch (e) { return false; }
-      }
-
       function showDupBanner(title, sub, isTest) {
         if (!elDupBanner) return;
         elDupTitle.textContent = title;
@@ -2708,17 +2824,17 @@
         var countToday = Number(a && a.countToday) || 2;
         var prevTime = (a && a.prevTime) || '';
         var title = '정액제 중복 주문 · ' + (last4 || '뒷자리') + (last4 ? ' · 오늘 ' + countToday + '회째' : '');
-        var subParts = [];
+        var subParts = ['재확인 필요'];
         if (prevTime) subParts.push('이전 주문 ' + prevTime);
         if (a && a.orderNumber) subParts.push(String(a.orderNumber));
         if (a && a.store) subParts.push(String(a.store));
         showDupBanner(title, subParts.join(' · '), false);
-        beepBeep();
-        showToast('⚠️ 정액제 중복 주문 · ' + (last4 ? last4 + ' · ' : '') + '오늘 ' + countToday + '회째' + (prevTime ? ' (이전 ' + prevTime + ')' : ''));
+        enqueueDupAlert(last4);   // 차임벨 + "{뒷자리}번 주문 재확인 부탁드립니다." (픽업 호출과 같은 재생 큐)
+        showToast('⚠️ 정액제 중복 주문 · ' + (last4 ? last4 + '번 · ' : '') + '오늘 ' + countToday + '회째' + (prevTime ? ' (이전 ' + prevTime + ')' : ''));
         pass.dupUntil = Date.now() + 6000;
         pass.dupToken = (pass.dupToken || 0) + 1;
         var dupTok = pass.dupToken;
-        passSetBadge('dup', '정액제 중복! ' + last4 + ' · 오늘 ' + countToday + '회째');
+        passSetBadge('dup', '재확인 필요 · ' + last4 + ' · 오늘 ' + countToday + '회째');
         setTimeout(function () {
           if (pass.dupToken !== dupTok) return;
           pass.dupUntil = 0;
@@ -2728,9 +2844,9 @@
 
       function passTestAlarm() {
         ensureAudio();
-        showDupBanner('정액제 중복 주문 · 3047 · 오늘 2회째 (테스트)', '이전 주문 14:22 · 키오-042-3047 · 꿈IN방인테리어(24681)', true);
-        beepBeep();
-        showToast('경고음 테스트 · 정액제 중복 알람');
+        showDupBanner('정액제 중복 주문 · 3047 · 오늘 2회째 (테스트)', '재확인 필요 · 이전 주문 14:22 · 키오-042-3047 · 꿈IN방인테리어(24681)', true);
+        enqueueDupAlert('3047');
+        showToast('중복 멘트 테스트 · 3047번 주문 재확인 부탁드립니다.');
       }
 
       function passHandleAlert(a) {
@@ -3354,6 +3470,22 @@
         },
         setPassAlarm: setPassAlarm,
         passTestAlarm: passTestAlarm,
+        enqueueDupAlert: enqueueDupAlert,
+        dupPhraseFor: dupPhraseFor,
+        dupSpeechText: dupSpeechText,
+        dupKeysFor: dupKeysFor,
+        dupSpriteState: function (dir) {
+          var d = dir || (AI_VOICES[settings.voiceEngine] ? AI_VOICES[settings.voiceEngine].dir : 'female');
+          return { dir: d, loaded: !!aiDupBuf[d], url: AI_DUP_SPRITE[d] ? AI_DUP_SPRITE[d].url : '' };
+        },
+        queueState: function () {
+          return {
+            running: queueRunning,
+            playing: playingNow ? queueItemLabel(playingNow) : null,
+            playingKind: playingNow ? (playingNow.kind || 'call') : null,
+            waiting: playQueue.length
+          };
+        },
         layoutState: function () {
           var layout = document.querySelector('.layout');
           var de = document.documentElement;
