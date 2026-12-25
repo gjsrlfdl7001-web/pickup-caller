@@ -1260,7 +1260,7 @@
           <p class="toss-status" id="passStatus" role="status" aria-live="polite" data-state="off">꺼짐 — 정액제 중복 주문 알람을 받지 않아요.</p>
           <button id="btnPassTest" class="test-btn" type="button" disabled>중복 멘트 테스트</button>
         </div>
-        <p class="field-help">정액제 감시 대상은 <b>꿈IN방인테리어(매장 24681) 하나</b>예요. 별도 알람판 페이지 없이 이 화면 하나로 상무점 픽업 호출과 함께 동작해요. 토스 정액제 주문의 휴대폰 뒷자리를 오늘 영업시간(KST) 안에 비교해서, 첫 주문은 <b>“{뒷자리} 고객님, {주문내용} 주문!”</b>(예: “2753 고객님, 아이스 아메리카노 매장컵 주문!”), 같은 뒷자리로 다시 주문되면 <b>“{뒷자리} 고객님 중복 주문! {주문내용}, 재확인 부탁드립니다.”</b> 음성 멘트와 빨간 배너로 알려 줘요. 멘트는 픽업 호출과 같은 재생 큐로 차례로 나와요. 상무점 화면(?store=sangmu)은 기본 켜짐 · 첨단점 화면은 기본 꺼짐이고, 평소에는 작은 상태 배지(`정액제 감시 중 · 24681`)만 보여요.</p>
+        <p class="field-help">정액제 감시 대상은 <b>꿈IN방인테리어(매장 24681) 하나</b>예요. 별도 알람판 페이지 없이 이 화면 하나로 상무점 픽업 호출과 함께 동작해요. 토스 정액제 주문의 휴대폰 뒷자리를 오늘 영업시간(KST) 안에 비교해서, 첫 주문은 <b>“{뒷자리} 고객님, {주문내용} 주문!”</b>(예: “2753 고객님, 아이스 아메리카노 매장컵 주문!”), 같은 뒷자리로 다시 주문되면 메뉴 없이 <b>“{뒷자리} 고객님, 중복 주문! 재확인 부탁드립니다.”</b> 음성 멘트와 빨간 배너로 알려 줘요. 멘트는 픽업 호출과 같은 재생 큐로 차례로 나와요. 상무점 화면(?store=sangmu)은 기본 켜짐 · 첨단점 화면은 기본 꺼짐이고, 평소에는 작은 상태 배지(`정액제 감시 중 · 24681`)만 보여요.</p>
       </div>
 
       <div class="field" id="passReadField">
@@ -2086,7 +2086,7 @@
 
       // 주문 알림(alert) → 음성 멘트.
       //   첫 주문:  '2753 고객님, 아이스 아메리카노 매장컵 주문!'
-      //   중복:     '2753 고객님 중복 주문! 아이스 아메리카노 매장컵, 재확인 부탁드립니다.'
+      //   중복:     '2753 고객님, 중복 주문! 재확인 부탁드립니다.' (메뉴 멘트 제외)
       function formatSpokenOrder(alert, kind) {
         var a = alert && typeof alert === 'object' ? alert : {};
         var k = kind || (a.kind === 'duplicate' ? 'duplicate' : 'order');
@@ -2131,8 +2131,8 @@
         var digits = spokenDigitWords(last4);
         var text, sayText;
         if (k === 'duplicate') {
-          text = last4 + ' 고객님 중복 주문! ' + content + ', 재확인 부탁드립니다.';
-          sayText = digits + ' 고객님 중복 주문! ' + content + ', 재확인 부탁드립니다.';
+          text = last4 + ' 고객님, 중복 주문! 재확인 부탁드립니다.';
+          sayText = digits + ' 고객님, 중복 주문! 재확인 부탁드립니다.';
         } else {
           text = last4 + ' 고객님, ' + content + ' 주문!';
           sayText = digits + ' 고객님, ' + content + ' 주문!';
@@ -2522,23 +2522,21 @@
         }
       }
 
-      // 짧은 차임벨 → "{뒷자리} 고객님 중복 주문! {주문내용}, 재확인 부탁드립니다."
-      // 주문 내용 읽기가 켜져 있고 주문 내용이 있으면 기기 음성(TTS)으로 전체 문장을 읽고,
-      // 꺼져 있거나 내용이 없으면 기존 AI 성우 멘트("{뒷자리}번 주문 재확인 부탁드립니다.")로 알린다.
+      // 짧은 차임벨 → "{뒷자리} 고객님, 중복 주문! 재확인 부탁드립니다." (메뉴 멘트 제외)
+      // 주문 내용 읽기가 켜져 있으면 기기 음성(TTS)으로 위 문장을 읽고,
+      // 꺼져 있으면 기존 AI 성우 멘트("{뒷자리}번 주문 재확인 부탁드립니다.")로 알린다.
       async function playOneDup(item, myEpoch) {
         ensureAudio();
         var last4 = item && typeof item === 'object' ? item.last4 : item;
         var alert = item && typeof item === 'object' ? item.alert : null;
         var d = normalizeDupLast4(last4) || '0000';
         playChime();
-        if (pass.readOrder && alert) {
-          var fmt = formatSpokenOrder(alert, 'duplicate');
-          if (fmt.hasContent) {
-            await sleep(FOLLOW_DELAY);
-            if (myEpoch !== queueEpoch) return;
-            await speak(fmt.sayText);
-            return;
-          }
+        if (pass.readOrder) {
+          var fmt = formatSpokenOrder(alert || { last4: d }, 'duplicate');
+          await sleep(FOLLOW_DELAY);
+          if (myEpoch !== queueEpoch) return;
+          await speak(fmt.sayText);
+          return;
         }
         if (aiEngineActive()) {
           var okAi = await playAiDup(d, myEpoch, AI_CHIME_LEAD);
@@ -3047,7 +3045,7 @@
         if (a && a.orderNumber) subParts.push(String(a.orderNumber));
         if (a && a.store) subParts.push(String(a.store));
         showDupBanner(title, subParts.join(' · '), false);
-        enqueueDupAlert(last4, a);   // 차임벨 + "{뒷자리} 고객님 중복 주문! {주문내용}, 재확인 부탁드립니다." (픽업 호출과 같은 재생 큐)
+        enqueueDupAlert(last4, a);   // 차임벨 + "{뒷자리} 고객님, 중복 주문! 재확인 부탁드립니다." (메뉴 멘트 제외)
         showToast('⚠️ 정액제 중복 주문 · ' + (last4 ? last4 + '번 · ' : '') + (fmt.hasContent ? fmt.content + ' · ' : '') + '오늘 ' + countToday + '회째' + (prevTime ? ' (이전 ' + prevTime + ')' : ''));
         pass.dupUntil = Date.now() + 6000;
         pass.dupToken = (pass.dupToken || 0) + 1;
