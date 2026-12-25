@@ -950,6 +950,8 @@
     .toss-badge[data-state="wait"]::before { background: #D97706; }
     .toss-badge[data-state="dup"] { background: #C81E1E; color: #FFFFFF; }
     .toss-badge[data-state="dup"]::before { background: #FFFFFF; animation: ps-blink .7s ease-in-out infinite; }
+    .toss-badge[data-state="order"] { background: #1D4ED8; color: #FFFFFF; }
+    .toss-badge[data-state="order"]::before { background: #FFFFFF; }
     @media (prefers-reduced-motion: reduce) {
       .toss-badge[data-state="dup"]::before { animation: none; }
     }
@@ -1249,8 +1251,8 @@
       </div>
 
       <div class="field" id="passField">
-        <div class="field-title"><span>상무점 정액제 중복 알람</span><span class="field-value" id="passSwitchVal">꺼짐</span></div>
-        <div class="seg" role="group" aria-label="상무점 정액제 중복 알람">
+        <div class="field-title"><span>상무점 정액제 주문·중복 알람</span><span class="field-value" id="passSwitchVal">꺼짐</span></div>
+        <div class="seg" role="group" aria-label="상무점 정액제 주문·중복 알람">
           <button type="button" data-pass="off" aria-pressed="true">끄기</button>
           <button type="button" data-pass="on" aria-pressed="false">켜기</button>
         </div>
@@ -1258,7 +1260,20 @@
           <p class="toss-status" id="passStatus" role="status" aria-live="polite" data-state="off">꺼짐 — 정액제 중복 주문 알람을 받지 않아요.</p>
           <button id="btnPassTest" class="test-btn" type="button" disabled>중복 멘트 테스트</button>
         </div>
-        <p class="field-help">정액제 중복 감시 대상은 <b>꿈IN방인테리어(매장 24681) 하나</b>예요. 별도 알람판 페이지 없이 이 화면 하나로 상무점 픽업 호출과 함께 동작해요. 토스 정액제 주문의 휴대폰 뒷자리를 오늘 영업시간(KST) 안에 비교해서, <b>같은 뒷자리로 다시 주문됐을 때만</b> 차임벨과 <b>“{뒷자리}번 주문 재확인 부탁드립니다.”</b> 음성 멘트(예: 3047 → “삼공사칠번 주문 재확인 부탁드립니다.”) 및 빨간 배너로 알려 주고 처음 온 번호는 무음이에요. 멘트는 픽업 호출과 같은 재생 큐로 차례로 나와요. 상무점 화면(?store=sangmu)은 기본 켜짐 · 첨단점 화면은 기본 꺼짐이고, 평소에는 작은 상태 배지(`정액제 중복 감시 중 · 24681`)만 보여요.</p>
+        <p class="field-help">정액제 감시 대상은 <b>꿈IN방인테리어(매장 24681) 하나</b>예요. 별도 알람판 페이지 없이 이 화면 하나로 상무점 픽업 호출과 함께 동작해요. 토스 정액제 주문의 휴대폰 뒷자리를 오늘 영업시간(KST) 안에 비교해서, 첫 주문은 <b>“{뒷자리} 고객님, {주문내용} 주문!”</b>(예: “2753 고객님, 아이스 아메리카노 매장컵 주문!”), 같은 뒷자리로 다시 주문되면 <b>“{뒷자리} 고객님 중복 주문! {주문내용}, 재확인 부탁드립니다.”</b> 음성 멘트와 빨간 배너로 알려 줘요. 멘트는 픽업 호출과 같은 재생 큐로 차례로 나와요. 상무점 화면(?store=sangmu)은 기본 켜짐 · 첨단점 화면은 기본 꺼짐이고, 평소에는 작은 상태 배지(`정액제 감시 중 · 24681`)만 보여요.</p>
+      </div>
+
+      <div class="field" id="passReadField">
+        <div class="field-title"><span>정액제 주문 내용 읽기</span><span class="field-value" id="passReadVal">켜짐</span></div>
+        <div class="seg" role="group" aria-label="정액제 주문 내용 읽기">
+          <button type="button" data-passread="off" aria-pressed="false">끄기</button>
+          <button type="button" data-passread="on" aria-pressed="true">켜기</button>
+        </div>
+        <div class="test-line" style="margin-top:8px">
+          <p class="toss-status" id="passReadStatus" role="status" aria-live="polite" data-state="on">예: 2753 고객님, 아이스 아메리카노 매장컵 주문! (텀블러·금액 제거)</p>
+          <button id="btnPassReadTest" class="test-btn" type="button">주문 멘트 테스트</button>
+        </div>
+        <p class="field-help">켜 두면 정액제 주문이 들어올 때 <b>“{뒷자리} 고객님, {주문내용} 주문!”</b>(예: “2753 고객님, 아이스 아메리카노 매장컵 주문!”)처럼 주문 내용을 음성으로 읽어 줘요(기기 내장 한국어 음성). 옵션의 <b>‘텀블러’ 문구는 빼고 ‘매장컵’만</b> 읽고, 괄호 안 금액·설명(예: <code>테이크아웃컵(100)</code> → “테이크아웃컵”)도 빼고 읽어요. <code>Ice</code>는 “아이스”, <code>Hot</code>은 “핫”으로 읽어요. 첫 주문·중복 주문 모두 같은 '주문 멘트 테스트' 버튼으로 소리를 확인할 수 있어요.</p>
       </div>
 
       <div class="field">
@@ -1331,6 +1346,7 @@
         tossStore: 'pickup.tossStore',
         tossCursor: 'pickup.tossCursor',
         passAlarm: 'pickup.passAlarm',
+        passReadOrder: 'pickup.passReadOrder',
         passCursor: 'pickup.passCursor'
       };
       var TOSS_DEFAULT_MERCHANT = 146552;
@@ -1543,6 +1559,9 @@
       var elPassSwitchVal = $('passSwitchVal');
       var elPassStatus = $('passStatus');
       var elBtnPassTest = $('btnPassTest');
+      var elPassReadVal = $('passReadVal');
+      var elPassReadStatus = $('passReadStatus');
+      var elBtnPassReadTest = $('btnPassReadTest');
       var elDupBanner = $('dupBanner');
       var elDupTitle = $('dupTitle');
       var elDupSub = $('dupSub');
@@ -1993,6 +2012,142 @@
         if (!d) return null;
         return [d.charAt(0), d.charAt(1), d.charAt(2), d.charAt(3), 'tail'];
       }
+
+      /* SPOKEN-ORDER-BEGIN */
+      // 정액제 주문 내용 음성 정리 (2026-12-25)
+      // - 토스 POS 옵션 원문 예: 'Ice' / '아메리카노' / '매장컵 , 텀블러' / '테이크아웃컵(100)' / '캔시머 캔(350)'
+      // - 규칙: 괄호·금액 제거, '텀블러' 옵션 문구 제거(매장컵 같은 핵심 단어만 보존),
+      //         Ice→아이스 / Hot→핫, 2753→'이칠오삼' 처럼 숫자를 한 자리씩 읽음.
+      var SPOKEN_PASS_RE = /(정액|구독|월정액|정기권|회원권|음료\s*패스|30\s*회|30\s*일)/;
+      var SPOKEN_STOP_WORDS = { '온도': 1, '음료': 1, '컵': 1, '용기': 1, '옵션': 1, '필수': 1, '수량': 1, '사이즈': 1, '선택': 1 };
+      var SPOKEN_CONNECTOR_RE = /^(또는|혹은|및|이랑|랑|와|과|그리고|그외|외)$/;
+      var SPOKEN_TUMBLER_RE = /(개인\s*텀블러|텀블러|개인\s*컵|다회용\s*컵|머그\s*컵|my\s*cup)/i;
+      var SPOKEN_CORE_CUP_RE = /(매장컵|일회용\s*컵|테이크아웃\s*컵|포장\s*컵|종이컵|컵|캔|병)/;
+      var SPOKEN_DIGIT_WORDS = ['공', '일', '이', '삼', '사', '오', '육', '칠', '팔', '구'];
+
+      function _spokenBaseText(raw) {
+        var s = String(raw === null || raw === undefined ? '' : raw);
+        s = s.replace(/\u00a0/g, ' ');
+        s = s.replace(/（/g, '(').replace(/）/g, ')').replace(/［/g, '[').replace(/］/g, ']').replace(/｛/g, '{').replace(/｝/g, '}');
+        var prev;
+        do { prev = s; s = s.replace(/\([^()]*\)|\[[^\[\]]*\]|\{[^{}]*\}|<[^<>]*>/g, ' '); } while (s !== prev);
+        s = s.replace(/[+\-]\s*[\d,]+\s*원/g, ' ');
+        s = s.replace(/[\d,]+\s*원/g, ' ');
+        s = s.replace(/[·・|/\\:;=~`'"“”‘’!?@#$%^&*+=<>\[\](){}]/g, ' ');
+        s = s.replace(/[,\u3001\uFF0C]/g, ' ');
+        s = s.replace(/[\-–—]/g, ' ');
+        return s.replace(/\s+/g, ' ').trim();
+      }
+
+      // 옵션 1개(문자열) → 음성용 토큰 배열. '텀블러' 문구는 그 단어부터 뒤쪽을 모두 버리고,
+      // 그 앞에 매장컵 같은 핵심 단어가 있으면 그 단어만 남긴다.
+      function spokenOptionTokens(raw) {
+        var base = _spokenBaseText(raw);
+        if (!base) return [];
+        var words = base.split(/\s+/);
+        var cut = -1;
+        for (var i = 0; i < words.length; i++) {
+          if (SPOKEN_TUMBLER_RE.test(words[i])) { cut = i; break; }
+        }
+        var kept = words;
+        if (cut >= 0) {
+          var before = words.slice(0, cut);
+          while (before.length && (SPOKEN_CONNECTOR_RE.test(before[before.length - 1]) || !before[before.length - 1])) before.pop();
+          if (before.length) {
+            kept = before;
+          } else {
+            kept = [];
+            var after = words.slice(cut + 1);
+            while (after.length && SPOKEN_CONNECTOR_RE.test(after[0])) after.shift();
+            if (after.length && SPOKEN_CORE_CUP_RE.test(after[0]) && !SPOKEN_TUMBLER_RE.test(after[0])) kept = [after[0]];
+          }
+        }
+        var out = [];
+        for (var j = 0; j < kept.length; j++) {
+          var w = String(kept[j] || '').replace(/^[·・\-–—\/]+|[·・\-–—\/]+$/g, '').trim();
+          if (!w) continue;
+          if (Object.prototype.hasOwnProperty.call(SPOKEN_STOP_WORDS, w)) continue;
+          if (/^(ice|iced|아이스)$/i.test(w)) w = '아이스';
+          else if (/^(hot|핫)$/i.test(w)) w = '핫';
+          if (SPOKEN_PASS_RE.test(w)) continue;
+          if (out.indexOf(w) === -1) out.push(w);
+        }
+        return out;
+      }
+
+      function spokenDigitWords(last4) {
+        var d = String(last4 || '').replace(/\D/g, '');
+        if (d.length > 4) d = d.slice(-4);
+        while (d.length < 4) d = '0' + d;
+        var out = '';
+        for (var i = 0; i < d.length; i++) out += SPOKEN_DIGIT_WORDS[parseInt(d.charAt(i), 10)];
+        return out;
+      }
+
+      // 주문 알림(alert) → 음성 멘트.
+      //   첫 주문:  '2753 고객님, 아이스 아메리카노 매장컵 주문!'
+      //   중복:     '2753 고객님 중복 주문! 아이스 아메리카노 매장컵, 재확인 부탁드립니다.'
+      function formatSpokenOrder(alert, kind) {
+        var a = alert && typeof alert === 'object' ? alert : {};
+        var k = kind || (a.kind === 'duplicate' ? 'duplicate' : 'order');
+        var last4 = normalizeDupLast4(a.last4) || '0000';
+        var raws = [];
+        if (Array.isArray(a.items)) {
+          for (var ii = 0; ii < a.items.length; ii++) {
+            var it = a.items[ii];
+            if (!it) continue;
+            if (typeof it === 'string') { raws.push(it); continue; }
+            if (it.title) raws.push(it.title);
+            if (Array.isArray(it.options)) {
+              for (var io = 0; io < it.options.length; io++) {
+                var oo = it.options[io];
+                raws.push(oo && typeof oo === 'object' ? (oo.title || oo.name || '') : oo);
+              }
+            }
+          }
+        }
+        if (Array.isArray(a.otherTitles)) raws = raws.concat(a.otherTitles);
+        if (Array.isArray(a.options)) {
+          for (var oi = 0; oi < a.options.length; oi++) {
+            var op = a.options[oi];
+            raws.push(op && typeof op === 'object' ? (op.title || op.name || '') : op);
+          }
+        }
+        var tokens = [];
+        var temp = '';
+        for (var r = 0; r < raws.length; r++) {
+          var toks = spokenOptionTokens(raws[r]);
+          for (var t = 0; t < toks.length; t++) {
+            if (toks[t] === '아이스' || toks[t] === '핫') {
+              if (!temp) temp = toks[t];
+              continue; // 온도는 맨 앞으로 모은다
+            }
+            if (tokens.indexOf(toks[t]) === -1) tokens.push(toks[t]);
+          }
+        }
+        var hasContent = tokens.length > 0;
+        var content = ((temp ? temp + ' ' : '') + tokens.join(' ')).trim();
+        if (!content) content = '정액제 음료';
+        var digits = spokenDigitWords(last4);
+        var text, sayText;
+        if (k === 'duplicate') {
+          text = last4 + ' 고객님 중복 주문! ' + content + ', 재확인 부탁드립니다.';
+          sayText = digits + ' 고객님 중복 주문! ' + content + ', 재확인 부탁드립니다.';
+        } else {
+          text = last4 + ' 고객님, ' + content + ' 주문!';
+          sayText = digits + ' 고객님, ' + content + ' 주문!';
+        }
+        var hadTumbler = false;
+        for (var ht = 0; ht < raws.length; ht++) {
+          if (SPOKEN_TUMBLER_RE.test(String(raws[ht] || ''))) { hadTumbler = true; break; }
+        }
+        return {
+          kind: k, last4: last4, digits: digits, content: content, hasContent: hasContent,
+          tumblerRemoved: hadTumbler && !/텀블러|개인\s*컵/i.test(content),
+          text: text, sayText: sayText
+        };
+      }
+      /* SPOKEN-ORDER-END */
       function aiDupUrls(dir) {
         var cfg = AI_DUP_SPRITE[dir];
         var urls = [];
@@ -2258,8 +2413,9 @@
       }
 
       /* ---------- audio: sequential play queue ---------- */
-      // 큐 항목: { kind: 'call', num } — 픽업 호출 / { kind: 'dup', last4 } — 정액제 중복 주문 재확인 멘트
-      // 두 종류가 같은 큐를 타서 소리가 겹치지 않고 차례로 재생된다.
+      // 큐 항목: { kind: 'call', num } — 픽업 호출 / { kind: 'dup', last4, alert } — 정액제 중복 주문 재확인 멘트
+      //          { kind: 'orderalert', last4, alert } — 정액제 주문 내용 읽기(첫 주문)
+      // 세 종류가 같은 큐를 타서 소리가 겹치지 않고 차례로 재생된다.
       var playQueue = [];
       var queueEpoch = 0;
       var queueRunning = false;
@@ -2268,6 +2424,7 @@
       function queueItemLabel(item) {
         if (!item) return '';
         if (item.kind === 'dup') return '중복 멘트 · ' + item.last4;
+        if (item.kind === 'orderalert') return '주문 멘트 · ' + item.last4;
         return item.num + '번';
       }
 
@@ -2293,11 +2450,21 @@
       }
 
       // 정액제 중복 알람 음성 멘트를 픽업 호출과 같은 재생 큐에 넣는다.
-      function enqueueDupAlert(last4) {
+      function enqueueDupAlert(last4, alert) {
         var d = normalizeDupLast4(last4);
         if (!d) return;
         ensureAudio();
-        playQueue.push({ kind: 'dup', last4: d });
+        playQueue.push({ kind: 'dup', last4: d, alert: alert || null });
+        renderPlayStatus();
+        if (!queueRunning) runQueue();
+      }
+
+      // 정액제 첫 주문(또는 테스트) 주문 내용 읽기를 같은 재생 큐에 넣는다.
+      function enqueueOrderAlert(alert) {
+        var d = normalizeDupLast4(alert && alert.last4);
+        if (!d) return;
+        ensureAudio();
+        playQueue.push({ kind: 'orderalert', last4: d, alert: alert });
         renderPlayStatus();
         if (!queueRunning) runQueue();
       }
@@ -2355,12 +2522,24 @@
         }
       }
 
-      // 짧은 차임벨 → "{뒷자리}번 주문 재확인 부탁드립니다."
-      // AI 성우 음성팩을 못 불러오거나 기기 기본 음성을 고른 경우 한국어 TTS로 대신 안내한다.
-      async function playOneDup(last4, myEpoch) {
+      // 짧은 차임벨 → "{뒷자리} 고객님 중복 주문! {주문내용}, 재확인 부탁드립니다."
+      // 주문 내용 읽기가 켜져 있고 주문 내용이 있으면 기기 음성(TTS)으로 전체 문장을 읽고,
+      // 꺼져 있거나 내용이 없으면 기존 AI 성우 멘트("{뒷자리}번 주문 재확인 부탁드립니다.")로 알린다.
+      async function playOneDup(item, myEpoch) {
         ensureAudio();
+        var last4 = item && typeof item === 'object' ? item.last4 : item;
+        var alert = item && typeof item === 'object' ? item.alert : null;
         var d = normalizeDupLast4(last4) || '0000';
         playChime();
+        if (pass.readOrder && alert) {
+          var fmt = formatSpokenOrder(alert, 'duplicate');
+          if (fmt.hasContent) {
+            await sleep(FOLLOW_DELAY);
+            if (myEpoch !== queueEpoch) return;
+            await speak(fmt.sayText);
+            return;
+          }
+        }
         if (aiEngineActive()) {
           var okAi = await playAiDup(d, myEpoch, AI_CHIME_LEAD);
           if (myEpoch !== queueEpoch) return;
@@ -2369,6 +2548,16 @@
         await sleep(FOLLOW_DELAY);
         if (myEpoch !== queueEpoch) return;
         await speak(dupSpeechText(d));
+      }
+
+      // 짧은 차임벨 → "{뒷자리} 고객님, {주문내용} 주문!" (정액제 첫 주문 내용 읽기)
+      async function playOneOrderAlert(item, myEpoch) {
+        ensureAudio();
+        var fmt = formatSpokenOrder(item && item.alert, 'order');
+        playChime();
+        await sleep(FOLLOW_DELAY);
+        if (myEpoch !== queueEpoch) return;
+        await speak(fmt.sayText);
       }
 
       async function runQueue() {
@@ -2380,7 +2569,8 @@
           var item = playQueue.shift();
           playingNow = item;
           renderPlayStatus();
-          if (item.kind === 'dup') await playOneDup(item.last4, myEpoch);
+          if (item.kind === 'dup') await playOneDup(item, myEpoch);
+          else if (item.kind === 'orderalert') await playOneOrderAlert(item, myEpoch);
           else await playOneCall(item.num, myEpoch);
           if (myEpoch !== queueEpoch) return;
           playingNow = null;
@@ -2720,9 +2910,29 @@
         if (saved === '0') return false;
         return storeId === 152984;
       }
+      // 정액제 주문 내용 읽기: 상무점(?store=sangmu) 화면은 기본 켜짐, 첨단점 화면은 기본 꺼짐.
+      function passReadOrderDefaultOn(storeId) {
+        var saved = storeGet(KEYS.passReadOrder);
+        if (saved === '1') return true;
+        if (saved === '0') return false;
+        return storeId === 152984;
+      }
+      // 테스트 버튼용 예시 주문 (실제 토스 옵션 원문 모양 그대로)
+      var PASS_SAMPLE_ORDER = {
+        kind: 'order', merchantId: 24681, store: '꿈IN방인테리어', last4: '2753',
+        title: '정액제 30회 음료 구독권',
+        options: [{ title: 'Ice', price: 0 }, { title: '아메리카노', price: 0 }, { title: '매장컵 , 텀블러', price: 0 }]
+      };
+      var PASS_SAMPLE_DUP = {
+        kind: 'duplicate', merchantId: 24681, store: '꿈IN방인테리어', last4: '3047', orderNumber: '키오-042-3047',
+        countToday: 2, prevTime: '14:22', title: '정액제 30회 음료 구독권',
+        options: [{ title: 'Ice', price: 0 }, { title: '카페 라떼', price: 500 }, { title: '매장컵 , 텀블러', price: 0 }]
+      };
       var pass = {
         on: passDefaultOn(settings.tossStore),
+        readOrder: passReadOrderDefaultOn(settings.tossStore),
         dupUntil: 0,
+        orderUntil: 0,
         dupToken: 0,
         running: false,
         inflight: false,
@@ -2751,14 +2961,20 @@
         }
         if (elPassSwitchVal) elPassSwitchVal.textContent = pass.on ? '켜짐' : '꺼짐';
         if (elBtnPassTest) elBtnPassTest.disabled = !pass.on;
+        if (elPassReadVal) elPassReadVal.textContent = pass.readOrder ? '켜짐' : '꺼짐';
+        if (elBtnPassReadTest) elBtnPassReadTest.disabled = !pass.on || !pass.readOrder;
         if (!pass.on) passSetBadge('off');
         else if (status === 'on') {
-          // 중복 경고 배지를 보여 주는 동안은 다음 폴링의 '감시 중'이 덮어쓰지 않는다.
-          if (!(pass.dupUntil && Date.now() < pass.dupUntil)) passSetBadge('on', '정액제 중복 감시 중 · ' + PASS_MERCHANT_ID);
+          // 중복 경고·새 주문 배지를 보여 주는 동안은 다음 폴링의 '감시 중'이 덮어쓰지 않는다.
+          if (!isPassAlertShowing()) passSetBadge('on', '정액제 감시 중 · ' + PASS_MERCHANT_ID);
         }
         else if (status === 'error') passSetBadge('error', '정액제 감시 재연결 중 · ' + PASS_MERCHANT_ID);
-        else if (status === 'wait') passSetBadge('wait', '정액제 중복 감시 대기 · ' + PASS_MERCHANT_ID);
-        else passSetBadge('wait', '정액제 중복 감시 연결 중 · ' + PASS_MERCHANT_ID);
+        else if (status === 'wait') passSetBadge('wait', '정액제 감시 대기 · ' + PASS_MERCHANT_ID);
+        else passSetBadge('wait', '정액제 감시 연결 중 · ' + PASS_MERCHANT_ID);
+      }
+      function isPassAlertShowing() {
+        var now = Date.now();
+        return !!((pass.dupUntil && now < pass.dupUntil) || (pass.orderUntil && now < pass.orderUntil));
       }
 
       function passDirectUrl(path) { return PASS_API_BASE + path; }
@@ -2823,14 +3039,16 @@
         var last4 = a && a.last4 ? String(a.last4) : '';
         var countToday = Number(a && a.countToday) || 2;
         var prevTime = (a && a.prevTime) || '';
+        var fmt = formatSpokenOrder(a, 'duplicate');
         var title = '정액제 중복 주문 · ' + (last4 || '뒷자리') + (last4 ? ' · 오늘 ' + countToday + '회째' : '');
         var subParts = ['재확인 필요'];
+        if (fmt.hasContent) subParts.push(fmt.content);
         if (prevTime) subParts.push('이전 주문 ' + prevTime);
         if (a && a.orderNumber) subParts.push(String(a.orderNumber));
         if (a && a.store) subParts.push(String(a.store));
         showDupBanner(title, subParts.join(' · '), false);
-        enqueueDupAlert(last4);   // 차임벨 + "{뒷자리}번 주문 재확인 부탁드립니다." (픽업 호출과 같은 재생 큐)
-        showToast('⚠️ 정액제 중복 주문 · ' + (last4 ? last4 + '번 · ' : '') + '오늘 ' + countToday + '회째' + (prevTime ? ' (이전 ' + prevTime + ')' : ''));
+        enqueueDupAlert(last4, a);   // 차임벨 + "{뒷자리} 고객님 중복 주문! {주문내용}, 재확인 부탁드립니다." (픽업 호출과 같은 재생 큐)
+        showToast('⚠️ 정액제 중복 주문 · ' + (last4 ? last4 + '번 · ' : '') + (fmt.hasContent ? fmt.content + ' · ' : '') + '오늘 ' + countToday + '회째' + (prevTime ? ' (이전 ' + prevTime + ')' : ''));
         pass.dupUntil = Date.now() + 6000;
         pass.dupToken = (pass.dupToken || 0) + 1;
         var dupTok = pass.dupToken;
@@ -2838,22 +3056,54 @@
         setTimeout(function () {
           if (pass.dupToken !== dupTok) return;
           pass.dupUntil = 0;
-          if (pass.on && pass.connected) passSetBadge('on', '정액제 중복 감시 중 · ' + PASS_MERCHANT_ID);
+          if (pass.on && pass.connected && !isPassAlertShowing()) passSetBadge('on', '정액제 감시 중 · ' + PASS_MERCHANT_ID);
+        }, 6000);
+      }
+
+      // 첫 주문(kind='order'): 주문 내용 읽기가 켜져 있으면 "{뒷자리} 고객님, {주문내용} 주문!"을 읽어 주고,
+      // 꺼져 있으면 기존처럼 기록만 하고 조용히 지나간다.
+      function passFireOrder(a) {
+        if (!pass.readOrder) return;
+        var last4 = a && a.last4 ? String(a.last4) : '';
+        var fmt = formatSpokenOrder(a, 'order');
+        enqueueOrderAlert(a);
+        showToast('🔔 정액제 주문 · ' + fmt.text);
+        pass.orderUntil = Date.now() + 6000;
+        pass.dupToken = (pass.dupToken || 0) + 1;
+        var tok = pass.dupToken;
+        passSetBadge('order', '새 주문 · ' + last4 + (fmt.hasContent ? ' · ' + fmt.content : ''));
+        setTimeout(function () {
+          if (pass.dupToken !== tok) return;
+          pass.orderUntil = 0;
+          if (pass.on && pass.connected && !isPassAlertShowing()) passSetBadge('on', '정액제 감시 중 · ' + PASS_MERCHANT_ID);
         }, 6000);
       }
 
       function passTestAlarm() {
         ensureAudio();
-        showDupBanner('정액제 중복 주문 · 3047 · 오늘 2회째 (테스트)', '재확인 필요 · 이전 주문 14:22 · 키오-042-3047 · 꿈IN방인테리어(24681)', true);
-        enqueueDupAlert('3047');
-        showToast('중복 멘트 테스트 · 3047번 주문 재확인 부탁드립니다.');
+        var fmt = formatSpokenOrder(PASS_SAMPLE_DUP, 'duplicate');
+        showDupBanner('정액제 중복 주문 · 3047 · 오늘 2회째 (테스트)', '재확인 필요 · ' + fmt.content + ' · 이전 주문 14:22 · 키오-042-3047 · 꿈IN방인테리어(24681)', true);
+        enqueueDupAlert('3047', PASS_SAMPLE_DUP);
+        showToast('중복 멘트 테스트 · ' + fmt.text);
+      }
+
+      function passReadTestAlarm() {
+        ensureAudio();
+        var fmt = formatSpokenOrder(PASS_SAMPLE_ORDER, 'order');
+        var dup = formatSpokenOrder(PASS_SAMPLE_ORDER, 'duplicate');
+        if (elPassReadStatus) {
+          elPassReadStatus.textContent = '테스트 · ' + fmt.text + (fmt.tumblerRemoved ? ' · 텀블러 제거 확인' : ' · 텀블러 없음');
+          elPassReadStatus.setAttribute('data-state', 'on');
+        }
+        enqueueOrderAlert(PASS_SAMPLE_ORDER);
+        showToast('주문 멘트 테스트 · ' + fmt.text + ' / 중복 시 ' + dup.text);
       }
 
       function passHandleAlert(a) {
         if (!a || typeof a !== 'object') return;
-        if (a.kind !== 'duplicate' && a.duplicateToday !== true) return; // 처음 주문은 조용히 기록만
         if (!passAlertMatches(a)) return;
-        passFireAlert(a);
+        if (a.kind === 'duplicate' || a.duplicateToday === true) { passFireAlert(a); return; }
+        if (a.kind === 'order') passFireOrder(a); // 첫 주문은 기록 뒤 내용을 읽어 준다(읽기 끄면 무음)
       }
 
       function passSchedule(delay) {
@@ -2943,14 +3193,32 @@
         if (on) passStart(); else passStop();
       }
 
+      function setPassReadOrder(on) {
+        on = !!on;
+        pass.readOrder = on;
+        storeSet(KEYS.passReadOrder, on ? '1' : '0');
+        setPressed('[data-passread]', 'data-passread', on ? 'on' : 'off');
+        if (elPassReadVal) elPassReadVal.textContent = on ? '켜짐' : '꺼짐';
+        if (elBtnPassReadTest) elBtnPassReadTest.disabled = !pass.on || !on;
+        if (elPassReadStatus) {
+          elPassReadStatus.textContent = on ? PASS_READ_HELP_ON : '꺼짐 — 정액제 주문 내용은 읽지 않아요.';
+          elPassReadStatus.setAttribute('data-state', on ? 'on' : 'off');
+        }
+      }
+      var PASS_READ_HELP_ON = '예: 2753 고객님, 아이스 아메리카노 매장컵 주문! (텀블러·금액 제거)';
+
       function passHandleStoreChange(id) {
         pass.on = passDefaultOn(id);
+        pass.readOrder = passReadOrderDefaultOn(id);
         pass.cursor = passReadCursor(id);
         pass.connected = false;
         pass.notReady = false;
         pass.lastError = '';
         if (pass.timer) { clearTimeout(pass.timer); pass.timer = null; }
         setPressed('[data-pass]', 'data-pass', pass.on ? 'on' : 'off');
+        setPressed('[data-passread]', 'data-passread', pass.readOrder ? 'on' : 'off');
+        if (elPassReadVal) elPassReadVal.textContent = pass.readOrder ? '켜짐' : '꺼짐';
+        if (elBtnPassReadTest) elBtnPassReadTest.disabled = !pass.on || !pass.readOrder;
         if (pass.on) passStart();
         else passStatus('꺼짐 — 정액제 중복 주문 알람을 받지 않아요.', 'off');
       }
@@ -3398,6 +3666,15 @@
         })(passBtns[pbi]);
       }
       if (elBtnPassTest) elBtnPassTest.addEventListener('click', passTestAlarm);
+      if (elBtnPassReadTest) elBtnPassReadTest.addEventListener('click', passReadTestAlarm);
+      var passReadBtns = document.querySelectorAll('[data-passread]');
+      for (var prbi = 0; prbi < passReadBtns.length; prbi++) {
+        (function (btn) {
+          btn.addEventListener('click', function () {
+            setPassReadOrder(btn.getAttribute('data-passread') === 'on');
+          });
+        })(passReadBtns[prbi]);
+      }
       if (elDupClose) elDupClose.addEventListener('click', hideDupBanner);
       document.addEventListener('visibilitychange', function () {
         if (toss.on) tossSchedule(document.hidden ? TOSS_POLL_HIDDEN_MS : 200);
@@ -3462,15 +3739,23 @@
         recallRecent: recallRecent,
         passState: function () {
           return {
-            on: pass.on, running: pass.running, connected: pass.connected, mode: pass.mode,
+            on: pass.on, readOrder: pass.readOrder, running: pass.running, connected: pass.connected, mode: pass.mode,
             notReady: pass.notReady, cursor: pass.cursor, lastError: pass.lastError,
             merchantId: toss.merchantId, storeName: tossStoreInfo(toss.merchantId).name,
             passMerchantId: PASS_MERCHANT_ID
           };
         },
         setPassAlarm: setPassAlarm,
+        setPassReadOrder: setPassReadOrder,
         passTestAlarm: passTestAlarm,
+        passReadTestAlarm: passReadTestAlarm,
         enqueueDupAlert: enqueueDupAlert,
+        enqueueOrderAlert: enqueueOrderAlert,
+        formatSpokenOrder: formatSpokenOrder,
+        spokenOptionTokens: spokenOptionTokens,
+        spokenDigitWords: spokenDigitWords,
+        PASS_SAMPLE_ORDER: PASS_SAMPLE_ORDER,
+        PASS_SAMPLE_DUP: PASS_SAMPLE_DUP,
         dupPhraseFor: dupPhraseFor,
         dupSpeechText: dupSpeechText,
         dupKeysFor: dupKeysFor,
@@ -3507,8 +3792,15 @@
       setPressed('[data-toss]', 'data-toss', settings.tossAuto ? 'on' : 'off');
       setPressed('[data-store]', 'data-store', String(toss.merchantId));
       setPressed('[data-pass]', 'data-pass', pass.on ? 'on' : 'off');
+      setPressed('[data-passread]', 'data-passread', pass.readOrder ? 'on' : 'off');
       if (elPassSwitchVal) elPassSwitchVal.textContent = pass.on ? '켜짐' : '꺼짐';
       if (elBtnPassTest) elBtnPassTest.disabled = !pass.on;
+      if (elPassReadVal) elPassReadVal.textContent = pass.readOrder ? '켜짐' : '꺼짐';
+      if (elBtnPassReadTest) elBtnPassReadTest.disabled = !pass.on || !pass.readOrder;
+      if (elPassReadStatus) {
+        elPassReadStatus.textContent = pass.readOrder ? PASS_READ_HELP_ON : '꺼짐 — 정액제 주문 내용은 읽지 않아요.';
+        elPassReadStatus.setAttribute('data-state', pass.readOrder ? 'on' : 'off');
+      }
       if (settings.tossAuto) tossStart(); else tossStatus('꺼짐 — 토스포스 호출을 자동으로 받지 않아요.', 'off');
       if (pass.on) passStart(); else passStatus('꺼짐 — 정액제 중복 주문 알람을 받지 않아요.', 'off');
       guardLayout();
